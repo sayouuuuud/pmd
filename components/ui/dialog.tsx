@@ -42,12 +42,14 @@ export function Dialog({
 
     fallbackReturnFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
     const triggerTarget = triggerRef?.current ?? fallbackReturnFocusRef.current
-    const focusableSelector = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    const focusableSelector = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])'
+    const getFocusable = (dialog: HTMLElement) => Array.from(dialog.querySelectorAll<HTMLElement>(focusableSelector))
+      .filter((element) => element.getClientRects().length > 0 && !element.closest('[inert], [aria-hidden="true"]'))
     const focusDialog = () => {
       const dialog = dialogRef.current
       if (!dialog) return
       if (dialog.contains(document.activeElement) && document.activeElement !== document.body) return
-      const firstFocusable = dialog.querySelector<HTMLElement>(focusableSelector)
+      const [firstFocusable] = getFocusable(dialog)
       ;(firstFocusable ?? dialog).focus()
     }
     const animationFrame = window.requestAnimationFrame(focusDialog)
@@ -62,9 +64,7 @@ export function Dialog({
 
       const dialog = dialogRef.current
       if (!dialog) return
-      const focusable = Array.from(dialog.querySelectorAll<HTMLElement>(focusableSelector)).filter(
-        (element) => !element.hasAttribute('hidden') && element.getAttribute('aria-hidden') !== 'true',
-      )
+      const focusable = getFocusable(dialog)
       if (focusable.length === 0) {
         event.preventDefault()
         dialog.focus()
@@ -73,7 +73,10 @@ export function Dialog({
 
       const firstFocusable = focusable[0]
       const lastFocusable = focusable[focusable.length - 1]
-      if (event.shiftKey && document.activeElement === firstFocusable) {
+      if (!dialog.contains(document.activeElement) || document.activeElement === dialog) {
+        event.preventDefault()
+        ;(event.shiftKey ? lastFocusable : firstFocusable).focus()
+      } else if (event.shiftKey && document.activeElement === firstFocusable) {
         event.preventDefault()
         lastFocusable.focus()
       } else if (!event.shiftKey && document.activeElement === lastFocusable) {
@@ -88,7 +91,7 @@ export function Dialog({
       document.removeEventListener('keydown', handleKeyDown)
       const returnFocusTarget = triggerTarget
       if (returnFocusTarget?.isConnected) {
-        window.requestAnimationFrame(() => returnFocusTarget.focus())
+        window.requestAnimationFrame(() => returnFocusTarget.focus({ preventScroll: true }))
       }
     }
   }, [open, triggerRef])
@@ -98,8 +101,8 @@ export function Dialog({
   return (
     <div
       className={cn(
-        'fixed inset-0 z-50 flex overflow-y-auto bg-foreground/30 backdrop-blur-sm',
-        placement === 'side' ? 'items-stretch justify-end p-0' : 'items-start justify-center p-4 pt-16',
+        'fixed inset-0 z-50 flex overflow-y-auto overscroll-contain bg-foreground/30 backdrop-blur-sm',
+        placement === 'side' ? 'items-stretch justify-end p-0' : 'items-start justify-center p-3 sm:p-4 sm:pt-12',
       )}
       role="presentation"
       onMouseDown={(event) => {

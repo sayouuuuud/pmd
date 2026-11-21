@@ -9,7 +9,7 @@ import { normalizeBillingLines, normalizeInvoice, normalizeQuote, type Invoice, 
 import { createDemoActivitySessions, normalizeActivitySession, normalizeActivitySettings, pruneActivitySessions, type ActivitySession, type ActivitySessionInput, type ActivitySettings } from './activity'
 import { enqueueSync, flushSyncQueue, readSyncQueue, retryFailed, writeSyncQueue, type SyncQueueItem } from './sync-queue'
 import { formatTaskDue, isTaskDueToday, nextRecurringDueAt, type TaskRecurrence } from './task-dates'
-import { hasDependencyCycle, sanitizeDependencyIds } from './task-operations'
+import { hasDependencyCycle, isTaskBlocked, sanitizeDependencyIds } from './task-operations'
 export type { BillingLineItem, Invoice, InvoiceStatus, Quote, QuoteStatus } from './billing'
 export type { ActivityCategory, ActivitySession, ActivitySessionInput, ActivitySettings, ActivitySource, ActivitySyncState } from './activity'
 
@@ -637,6 +637,33 @@ function calculateHabitStreak(history: Record<string, boolean>, localDate: strin
   return streak
 }
 
+function habitHistoryOnLoad(habit: Habit) {
+  if (!isRecord(habit.history)) return { history: {} }
+  const history = Object.fromEntries(Object.entries(habit.history)
+    .filter(([date, done]) => /^\d{4}-\d{2}-\d{2}$/.test(date) && typeof done === 'boolean')
+    .sort(([a], [b]) => a.localeCompare(b)).slice(-60)) as Record<string, boolean>
+  const today = cairoToday()
+  const doneToday = history[today] === true
+  return { history, doneToday }
+}
+
+function taskStatusPatch(task: Task, status: TaskStatus): Partial<Task> {
+  const recurrence = task.recurrence ?? (task.recurring ? 'daily' : 'none')
+  const nextDueAt = status === 'done' && task.status !== 'done' && task.dueAt && Number.isFinite(Date.parse(task.dueAt))
+    ? nextRecurringDueAt(task.dueAt, recurrence)
+    : undefined
+  return nextDueAt ? { status: 'todo', dueAt: nextDueAt, dueLabel: formatTaskDue({ dueAt: nextDueAt }) } : { status }
+}
+
+function taskReminder(task: Task, id: string): Reminder | undefined {
+  if (!task.dueAt || !task.reminderMinutes || task.reminderMinutes < 0) return undefined
+  const taskTime = Date.parse(task.dueAt)
+  if (!Number.isFinite(taskTime)) return undefined
+  const dueAt = new Date(taskTime - task.reminderMinutes * 60_000).toISOString()
+  const repeatLabel = task.recurrence === 'daily' ? 'يوميًا' : task.recurrence === 'weekly' ? 'أسبوعيًا' : task.recurrence === 'monthly' ? 'شهريًا' : undefined
+  return { id, title: task.title, kind: 'task', dueAt, status: 'pending', sourceId: task.id, repeatLabel }
+}
+
 function progressFromCount(prefix: 'morning' | 'evening', value: unknown): Record<string, number> {
   let remaining = Math.max(0, Math.min(12, Math.round(Number(value) || 0)))
   return Object.fromEntries(Array.from({ length: 4 }, (_, index) => {
@@ -764,7 +791,7 @@ function normalizeState(value: unknown): PersistedState | null {
     habits: arrayOr(source.habits, defaults.habits).map((habit) => ({
       ...habit,
       frequency: habit.frequency === 'weekly' ? 'weekly' : 'daily',
-      history: isRecord(habit.history) ? Object.fromEntries(Object.entries(habit.history).filter(([date, done]) => /^\\d{4}-\\d{2}-\\d{2}$/.test(date) && typeof done === 'boolean').slice(-60)) : {},
+      ...habitHistoryOnLoad(habit),
     })),
     planItems: arrayOr(source.planItems, defaults.planItems).map((item) => ({ ...item, localDate: typeof item.localDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(item.localDate) ? item.localDate : cairoToday() })),
     goals: arrayOr(source.goals, defaults.goals),
@@ -1049,19 +1076,14 @@ export function CommandCenterProvider({ children }: { children: React.ReactNode 
       void updateRemoteProfile(completeProfile)
     },
     toggleTask: (id) => {
-      setTasks((items) => items.map((task) => {
-        if (task.id !== id) return task
-        const status = task.status === 'done' ? 'todo' : 'done'
-        const recurrence = task.recurrence ?? (task.recurring ? 'daily' : 'none')
-        const nextDueAt = status === 'done' && task.dueAt ? nextRecurringDueAt(task.dueAt, recurrence) : undefined
-        const patch: Partial<Task> = nextDueAt
-          ? { status: 'todo', dueAt: nextDueAt, dueLabel: formatTaskDue({ dueAt: nextDueAt }), updatedAt: new Date().toISOString() }
-          : { status, updatedAt: new Date().toISOString() }
-        runTrackedSync({ id: `task:update:${id}`, entity: 'المهام', action: 'تحديث', entityId: id }, () => updateRemoteTask(id, patch))
-        if (task.projectId) setProjectUpdates((updates) => [{ id: newLocalId('project-update'), projectId: task.projectId!, body: status === 'done' ? `اكتملت المهمة: ${task.title}` : `أعيد فتح المهمة: ${task.title}`, kind: 'progress', createdAt: new Date().toISOString() }, ...updates])
-        return { ...task, ...patch }
-      }))
-      setPlanItems((items) => items.map((item) => item.sourceId === id ? { ...item, status: item.status === 'done' ? 'pending' : 'done' } : item))
+      const task = tasks.find((item) => item.id === id)
+      if (!task || isTaskBlocked(task, tasks)) return
+      const status = task.status === 'done' ? 'todo' : 'done'
+      const patch = { ...taskStatusPatch(task, status), updatedAt: new Date().toISOString() }
+      setTasks((items) => items.map((item) => item.id === id ? { ...item, ...patch } : item))
+      runTrackedSync({ id: `task:update:${id}`, entity: 'المهام', action: 'تحديث', entityId: id }, () => updateRemoteTask(id, patch))
+      if (task.projectId) setProjectUpdates((updates) => [{ id: newLocalId('project-update'), projectId: task.projectId!, body: status === 'done' ? `اكتملت المهمة: ${task.title}` : `أعيد فتح المهمة: ${task.title}`, kind: 'progress', createdAt: new Date().toISOString() }, ...updates])
+      setPlanItems((items) => items.map((item) => item.sourceId === id ? { ...item, status: status === 'done' ? 'done' : 'pending' } : item))
     },
     addTask: (input) => {
       const id = newLocalId('task')
@@ -1074,11 +1096,12 @@ export function CommandCenterProvider({ children }: { children: React.ReactNode 
         const time = task.dueAt ? new Date(task.dueAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '09:00'
         setPlanItems((items) => [{ id: newLocalId('plan'), time, title: input.title, kind: 'task', sourceId: id, status: 'pending' }, ...items.filter((item) => item.sourceId !== id)])
       }
-      if (task.dueAt && task.reminderMinutes && task.reminderMinutes > 0) {
-        const reminderId = newLocalId('reminder')
-        const dueAt = new Date(new Date(task.dueAt).getTime() - task.reminderMinutes * 60_000).toISOString()
-        setTasks((items) => items.map((item) => item.id === id ? { ...item, reminderId } : item))
-        setReminders((items) => [{ id: reminderId, title: input.title, kind: 'task', dueAt, status: 'pending', sourceId: id, repeatLabel: recurrence === 'daily' ? 'يوميًا' : recurrence === 'weekly' ? 'أسبوعيًا' : recurrence === 'monthly' ? 'شهريًا' : undefined }, ...items.filter((item) => item.sourceId !== id)])
+      if (task.dueAt && task.reminderMinutes) {
+        const reminder = taskReminder(task, newLocalId('reminder'))
+        if (reminder) {
+          setTasks((items) => items.map((item) => item.id === id ? { ...item, reminderId: reminder.id } : item))
+          setReminders((items) => [reminder, ...items])
+        }
       }
     },
     addSubtask: (taskId, title) => {
@@ -1102,12 +1125,29 @@ export function CommandCenterProvider({ children }: { children: React.ReactNode 
       void archiveRemoteSubtask(taskId, subtaskId)
     },
     updateTask: (id, patch) => {
+      const currentTask = tasks.find((task) => task.id === id)
+      if (!currentTask) return
       const dependencyIds = patch.dependencyIds === undefined ? undefined : sanitizeDependencyIds(id, patch.dependencyIds, tasks)
       if (dependencyIds && hasDependencyCycle(id, dependencyIds, tasks)) return
+      const nextTask = { ...currentTask, ...patch, ...(dependencyIds ? { dependencyIds } : {}) }
+      if (patch.status === 'done' && isTaskBlocked({ ...nextTask, status: currentTask.status }, tasks)) return
       const nextPatch = { ...patch, ...(dependencyIds ? { dependencyIds } : {}), updatedAt: new Date().toISOString() }
-      const currentTask = tasks.find((task) => task.id === id)
+      const reminderChanged = currentTask.dueAt !== nextTask.dueAt || currentTask.reminderMinutes !== nextTask.reminderMinutes || currentTask.recurrence !== nextTask.recurrence
+      if (reminderChanged) {
+        const reminder = taskReminder(nextTask, currentTask.reminderId ?? newLocalId('reminder'))
+        nextPatch.reminderId = reminder?.id
+        setReminders((items) => {
+          const remaining = items.filter((item) => item.id !== currentTask.reminderId)
+          return reminder ? [reminder, ...remaining] : remaining
+        })
+      } else if (patch.title && currentTask.reminderId) {
+        setReminders((items) => items.map((item) => item.id === currentTask.reminderId ? { ...item, title: nextTask.title } : item))
+      }
       setTasks((items) => items.map((task) => task.id === id ? { ...task, ...nextPatch } : task))
-      if (currentTask?.projectId && patch.status && patch.status !== currentTask.status) {
+      if (patch.title || patch.status) setPlanItems((items) => items.map((item) => item.sourceId === id
+        ? { ...item, title: nextTask.title, status: patch.status ? (patch.status === 'done' ? 'done' : 'pending') : item.status }
+        : item))
+      if (currentTask.projectId && patch.status && patch.status !== currentTask.status) {
         setProjectUpdates((items) => [{ id: newLocalId('project-update'), projectId: currentTask.projectId!, body: patch.status === 'done' ? `اكتملت المهمة: ${currentTask.title}` : `تغيرت حالة المهمة «${currentTask.title}»`, kind: 'progress', createdAt: new Date().toISOString() }, ...items])
       }
       runTrackedSync({ id: `task:update:${id}`, entity: 'المهام', action: 'تحديث', entityId: id }, () => updateRemoteTask(id, nextPatch))
@@ -1128,13 +1168,17 @@ export function CommandCenterProvider({ children }: { children: React.ReactNode 
       runTrackedSync({ id: `task:delete:${id}`, entity: 'المهام', action: 'حذف نهائي', entityId: id }, () => archiveRemoteTask(id))
     },
     bulkUpdateTasks: (ids, patch) => {
+      const status = patch.status
+      if (!status) return
       const selected = new Set(ids)
-      if (selected.size === 0) return
+      const eligible = tasks.filter((task) => selected.has(task.id) && task.status !== status && (status !== 'done' || !isTaskBlocked(task, tasks)))
+      if (!eligible.length) return
       captureTaskUndo()
       const updatedAt = new Date().toISOString()
-      setTasks((items) => items.map((task) => selected.has(task.id) ? { ...task, ...patch, updatedAt } : task))
-      setPlanItems((items) => items.map((item) => item.sourceId && selected.has(item.sourceId) && patch.status ? { ...item, status: patch.status === 'done' ? 'done' : 'pending' } : item))
-      ids.forEach((id) => runTrackedSync({ id: `task:update:${id}`, entity: 'المهام', action: 'تحديث جماعي', entityId: id }, () => updateRemoteTask(id, { ...patch, updatedAt })))
+      const edits = new Map(eligible.map((task) => [task.id, { ...taskStatusPatch(task, status), updatedAt }]))
+      setTasks((items) => items.map((task) => edits.has(task.id) ? { ...task, ...edits.get(task.id) } : task))
+      setPlanItems((items) => items.map((item) => item.sourceId && edits.has(item.sourceId) ? { ...item, status: status === 'done' ? 'done' : 'pending' } : item))
+      for (const [id, edit] of edits) runTrackedSync({ id: `task:update:${id}`, entity: 'المهام', action: 'تحديث جماعي', entityId: id }, () => updateRemoteTask(id, edit))
     },
     bulkDeleteTasks: (ids) => {
       const selected = new Set(ids)

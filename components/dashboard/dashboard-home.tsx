@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
-import { ArrowLeft, BookHeart, CalendarCheck2, Check, CircleDot, Clock3, Flame, ListPlus, NotebookPen, Repeat, Sparkles, WalletCards, X } from 'lucide-react'
+import { ArrowLeft, BookHeart, Check, CircleDot, Clock3, Flame, NotebookPen, Repeat, WalletCards, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { ContentCard } from '@/components/ui/content-card'
@@ -10,7 +10,7 @@ import { StatCard } from '@/components/ui/stat-card'
 import { TopNav } from '@/components/layout/top-nav'
 import { isPrayerCompletedStatus, type PrayerStatus, useCommandCenter } from '@/lib/command-center-store'
 import { formatPrayerCountdown, getNextPrayerCountdown } from '@/lib/prayer-countdown'
-import { isTaskDueToday, isTaskOverdue } from '@/lib/task-dates'
+import { combineLocalDateTime, formatTaskDue, isTaskDueToday, isTaskOverdue } from '@/lib/task-dates'
 
 function formatDate(localDate: string) {
   if (!localDate) return ''
@@ -50,8 +50,9 @@ export function DashboardHome() {
   }, [])
   const doneTasks = tasks.filter((task) => task.status === 'done').length
   const doneHabits = habits.filter((habit) => habit.doneToday).length
-  const completedPlan = planItems.filter((item) => item.status === 'done').length
-  const upcomingPlan = planItems.filter((item) => item.status !== 'done').slice(0, 4)
+  const todaysPlan = planItems.filter((item) => !item.localDate || item.localDate === hydratedDate)
+  const completedPlan = todaysPlan.filter((item) => item.status === 'done').length
+  const upcomingPlan = todaysPlan.filter((item) => item.status === 'pending').sort((a, b) => a.time.localeCompare(b.time)).slice(0, 4)
   const priorityOrder = { high: 0, medium: 1, low: 2 }
   const dashboardNow = new Date(clockMs)
   const todayTasks = tasks
@@ -77,23 +78,31 @@ export function DashboardHome() {
   const focusTime = profile.dayStart || '09:00'
   const focusPlanItem = planItems.find((item) => item.kind === 'task' && item.status === 'pending' && item.time !== focusTime && (!item.localDate || item.localDate === hydratedDate))
   const suggestions: PersonalSuggestion[] = [
-    ...(overdueTasks.length > 0 ? [{ id: 'overdue-tasks', title: 'انقل المهام المتأخرة إلى خطة واقعية', body: `لديك ${overdueTasks.length} ${overdueTasks.length === 1 ? 'مهمة متأخرة' : 'مهام متأخرة'}؛ انقلها إلى اليوم بدل تركها معلّقة.`, href: '/tasks', reason: 'وجود مهام غير مكتملة تجاوزت موعدها الحالي.', source: 'المهام المتأخرة', actionLabel: 'نقلها إلى اليوم', onAccept: () => overdueTasks.forEach((task) => updateTask(task.id, { dueLabel: 'النهاردة' })) }] : []),
+    ...(overdueTasks.length > 0 ? [{ id: 'overdue-tasks', title: 'انقل المهام المتأخرة إلى خطة واقعية', body: `لديك ${overdueTasks.length} ${overdueTasks.length === 1 ? 'مهمة متأخرة' : 'مهام متأخرة'}؛ انقلها إلى اليوم بدل تركها معلّقة.`, href: '/tasks', reason: 'وجود مهام غير مكتملة تجاوزت موعدها الحالي.', source: 'المهام المتأخرة', actionLabel: 'نقلها إلى اليوم', onAccept: () => {
+      const dueAt = combineLocalDateTime(cairoToday(), '23:59')
+      overdueTasks.forEach((task) => updateTask(task.id, { dueAt, dueLabel: formatTaskDue({ dueAt }) }))
+    } }] : []),
     ...(focusPlanItem ? [{ id: 'focus-time', title: `قدّم «${focusPlanItem.title}» إلى وقت التركيز`, body: `نافذة عملك تبدأ ${focusTime} ضمن ${profile.workWindow || 'نافذة العمل المحددة'}؛ تقديم هذه المهمة يساعدك على حماية وقت التركيز قبل التشتت.`, href: '/daily-plan', reason: 'المهمة موجودة في خطة اليوم ووقتها لا يطابق بداية نافذة العمل.', source: 'إيقاعك اليومي', actionLabel: `تقديمها إلى ${focusTime}`, onAccept: () => updatePlanItem(focusPlanItem.id, { time: focusTime }) }] : []),
     ...(budgetRatio >= 0.8 ? [{ id: 'budget-pressure', title: monthlyExpenses > budget.monthlyLimit ? 'راجع المصروفات قبل إضافة التزامات جديدة' : 'اقتربت من سقف الميزانية الشهرية', body: monthlyExpenses > budget.monthlyLimit ? `مصروفات الشهر وصلت إلى ${monthlyExpenses.toLocaleString('ar-EG')} ${budget.currency}، متجاوزة حد الميزانية.` : `استخدمت ${Math.round(budgetRatio * 100)}٪ من سقف الشهر؛ راجع المصروفات المتغيرة قبل الالتزام بمصروف جديد.`, href: '/money', reason: monthlyExpenses > budget.monthlyLimit ? 'المصروفات الحالية تجاوزت سقف الميزانية الشهرية.' : 'المصروفات الحالية تقترب من سقف الميزانية الشهرية.', source: 'ملخص الفلوس' }] : []),
     ...(strugglingHabit ? [{ id: 'struggling-habit', title: 'خفف عادة متعثرة بدل إلغائها', body: `جرّب تصغير هدف «${strugglingHabit.title}» اليوم إلى خطوة قصيرة تحافظ على الاستمرارية.`, href: '/habits', reason: 'العادة لم تُنجز اليوم وسلسلة الاستمرارية قصيرة.', source: 'ملخص العادات' }] : []),
   ].filter((suggestion) => !dismissedSuggestions.includes(suggestion.id))
 
   return (
-    <main className="mx-auto max-w-7xl p-4 md:p-6">
+    <main aria-labelledby="home-title" className="mx-auto max-w-7xl p-3 sm:p-4 md:p-6">
       <TopNav />
-      <div className="mt-8"><div className="flex flex-wrap items-center justify-between gap-3"><div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><span>{formatDate(hydratedDate)}</span><span aria-hidden="true">·</span><span>{formatHijriDate(hydratedDate)}</span></div><span className="rounded-full bg-accent px-3 py-1.5 text-xs font-medium text-accent-foreground">نظامك الشخصي</span></div></div>
-      <div className="mt-7 flex flex-wrap items-end justify-between gap-4"><div><p className="text-sm text-muted-foreground">صباح الخير يا {profile.name}</p><h1 className="mt-1 text-4xl font-semibold tracking-tight">يومك واضح، خطوة خطوة.</h1><p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">خطة اليوم بتجمع أهم ما تحتاجه من غير ما تشتتك بين أقسام كثيرة.</p></div>
-        <div className="flex flex-wrap gap-2"><Link href="/onboarding" className="flex items-center gap-2 rounded-full bg-card px-4 py-2.5 text-xs font-semibold">تعديل الإيقاع</Link><Link href="/review" className="flex items-center gap-2 rounded-full bg-primary px-4 py-2.5 text-xs font-semibold text-primary-foreground"><CalendarCheck2 className="h-4 w-4" /> مراجعة الأسبوع</Link><Link href="/daily-plan" className="flex items-center gap-2 rounded-full bg-card px-4 py-2.5 text-xs font-semibold"><ListPlus className="h-4 w-4" /> خطة اليوم</Link></div>
-      </div>
+      <section id="main-content" tabIndex={-1} className="mt-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-2 rounded-2xl border border-border bg-card p-4 sm:p-5">
+        <div>
+          {hydratedDate && <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground"><time dateTime={hydratedDate}>{formatDate(hydratedDate)}</time><span aria-hidden="true">·</span><span>{formatHijriDate(hydratedDate)}</span></p>}
+          <h1 id="home-title" className="mt-1 text-2xl font-bold sm:text-3xl">أهلًا، {profile.name}</h1>
+        </div>
+        <Link href="/daily-plan" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-3 text-sm font-semibold text-primary-foreground">
+          فتح خطة اليوم <ArrowLeft className="size-4" aria-hidden="true" />
+        </Link>
+      </section>
 
-      <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard label="إنجاز المهام" value={`${doneTasks}/${tasks.length}`} detail={`${tasks.filter((task) => task.status !== 'done').length} متبقية`} tone="blue" href="/tasks" />
-        <StatCard label="خطة اليوم" value={`${completedPlan}/${planItems.length}`} detail="عناصر مكتملة" tone="green" href="/daily-plan" />
+        <StatCard label="خطة اليوم" value={`${completedPlan}/${todaysPlan.length}`} detail="عناصر مكتملة" tone="green" href="/daily-plan" />
         <StatCard label="العادات" value={`${doneHabits}/${habits.length}`} detail="اليوم" tone="purple" href="/habits" />
         <StatCard label="أعلى استمرارية" value={habits.length > 0 ? `${maxStreak}` : '—'} detail={habits.length > 0 ? 'يوم متواصل' : 'أضف عادة'} tone="orange" href="/habits" />
       </div>
@@ -102,7 +111,7 @@ export function DashboardHome() {
         <ContentCard className="lg:col-span-7" title="خطة اليوم" description="العناصر القادمة مرتبة حسب وقتها وأولويتها" action={<Link href="/daily-plan" className="text-xs font-semibold text-primary">فتح الخطة</Link>}>
           <div className="space-y-2">
             {upcomingPlan.map((item) => <div key={item.id} className="flex items-center gap-3 rounded-2xl bg-muted/70 px-3 py-3"><span className="w-12 text-xs font-semibold text-muted-foreground">{item.time}</span><span className="flex h-8 w-8 items-center justify-center rounded-full bg-card text-primary"><PlanIcon kind={item.kind} /></span><span className="flex-1 text-sm font-medium">{item.title}</span><span className="h-2 w-2 rounded-full bg-primary" /></div>)}
-            {upcomingPlan.length === 0 && (planItems.length === 0 ? <div className="rounded-2xl bg-muted/70 px-4 py-7 text-center"><p className="text-sm font-semibold">ابدأ بخطوة واحدة اليوم</p><p className="mt-1 text-xs leading-5 text-muted-foreground">أضف أول مهمة إلى خطة اليوم، ثم عد هنا لمتابعة إيقاعك.</p><Link href="/daily-plan" className="mt-3 inline-flex rounded-full bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground">فتح خطة اليوم</Link></div> : <p className="py-8 text-center text-sm text-muted-foreground">خلصت خطة اليوم. ممتاز.</p>)}
+            {upcomingPlan.length === 0 && (todaysPlan.length === 0 ? <div className="rounded-2xl bg-muted/70 px-4 py-7 text-center"><p className="text-sm font-semibold">ابدأ بخطوة واحدة اليوم</p><p className="mt-1 text-xs leading-5 text-muted-foreground">أضف أول مهمة إلى خطة اليوم، ثم عد هنا لمتابعة إيقاعك.</p><Link href="/daily-plan" className="mt-3 inline-flex rounded-full bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground">فتح خطة اليوم</Link></div> : <p className="py-8 text-center text-sm text-muted-foreground">خلصت خطة اليوم. ممتاز.</p>)}
           </div>
         </ContentCard>
 
@@ -117,7 +126,6 @@ export function DashboardHome() {
         <ContentCard className="lg:col-span-4" title="العادات" description="استمرارية صغيرة كل يوم"><div className="space-y-3">{habits.length > 0 ? habits.slice(0, 4).map((habit) => <div key={habit.id} className="flex items-center gap-3"><span className={`flex h-8 w-8 items-center justify-center rounded-full ${habit.doneToday ? 'bg-positive text-positive-foreground' : 'bg-muted text-muted-foreground'}`}><Check className="h-4 w-4" /></span><span className="flex-1 text-sm">{habit.title}</span><span className="flex items-center gap-1 text-xs text-muted-foreground"><Flame className="h-3.5 w-3.5 text-warning-foreground" />{habit.streak}</span></div>) : <div className="rounded-2xl bg-muted/70 px-4 py-5 text-center"><p className="text-sm font-semibold">عادة واحدة تكفي للبداية</p><p className="mt-1 text-xs leading-5 text-muted-foreground">اختر سلوكًا صغيرًا تريده أن يصبح أسهل مع الوقت.</p><Link href="/habits" className="mt-3 inline-flex rounded-full bg-card px-3 py-2 text-xs font-semibold text-primary">إضافة عادة</Link></div>}</div><Link href="/habits" className="mt-5 flex items-center justify-between rounded-2xl bg-muted px-3 py-3 text-xs font-semibold">إدارة العادات <ArrowLeft className="h-4 w-4" /></Link></ContentCard>
         <ContentCard className="lg:col-span-4" title="آخر الملاحظات" description="أفكارك في مكان واحد"><div className="space-y-3">{dashboardNotes.length > 0 ? dashboardNotes.map((note) => <Link href="/notes" key={note.id} className="block rounded-2xl bg-muted/70 p-3 transition-colors hover:bg-accent"><div className="flex items-center gap-2"><NotebookPen className="h-4 w-4 text-primary" /><p className="text-sm font-semibold">{note.title}</p></div><p className="mt-1 line-clamp-2 text-xs leading-5 text-muted-foreground">{note.body}</p></Link>) : <div className="rounded-2xl bg-muted/70 px-4 py-5 text-center"><p className="text-sm font-semibold">مساحة لأفكارك القادمة</p><p className="mt-1 text-xs leading-5 text-muted-foreground">اكتب ملاحظة قصيرة الآن، وستظهر هنا لتبقى قريبة من يومك.</p><Link href="/notes" className="mt-3 inline-flex rounded-full bg-card px-3 py-2 text-xs font-semibold text-primary">التقاط ملاحظة</Link></div>}</div></ContentCard>
         <ContentCard className="lg:col-span-4" title="الفلوس" description="مصروفات الشهر مقارنة بميزانيتك" action={<Link href="/money" className="text-xs font-semibold text-primary">فتح الفلوس</Link>}><div className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-accent text-accent-foreground"><WalletCards className="h-5 w-5" /></span><div><p className="text-xl font-semibold">{monthlyExpenses.toLocaleString('ar-EG')} {budget.currency}</p><p className="mt-1 text-xs text-muted-foreground">{financePercent}% من سقف الشهر</p></div></div><div className="mt-4 h-2 overflow-hidden rounded-full bg-muted"><div className={`h-full rounded-full transition-all ${monthlyExpenses > budget.monthlyLimit ? 'bg-destructive' : 'bg-primary'}`} style={{ width: `${financePercent}%` }} /></div><div className="mt-3 flex items-center justify-between text-xs text-muted-foreground"><span>{expenseDelta > 0 ? 'أعلى من الشهر السابق' : 'أقل أو مساوي للشهر السابق'}</span><span>{Math.abs(expenseDelta).toLocaleString('ar-EG')} {budget.currency}</span></div></ContentCard>
-        <ContentCard className="lg:col-span-12 bg-surface-dark text-surface-dark-foreground" title="اقتراح اليوم" description="اقتراح بسيط قابل للتعديل"><div className="flex max-w-3xl items-start gap-3"><Sparkles className="mt-1 h-5 w-5 shrink-0 text-primary" /><p className="text-sm leading-7 text-surface-dark-foreground/80">ابدأ بالمهمة التي تحتاج تركيزًا قبل فتح الإشعارات. لديك مساحة جيدة بين الخطة الحالية والصلاة القادمة.</p></div><div className="mt-5 flex items-center gap-2 text-xs text-surface-dark-foreground/60"><Clock3 className="h-4 w-4" /> اقتراح مبني على خطة اليوم</div></ContentCard>
 
         <ContentCard className="lg:col-span-6" title="الصلوات" description={`${completedPrayers} من ${religious.prayerLogs.length} صلوات مكتملة`} action={<Link href="/religious#prayer-tracker" className="text-xs font-semibold text-primary">{prayerPercent}%</Link>}>
           <div className="rounded-2xl bg-accent px-3.5 py-3"><div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-xs text-accent-foreground">الصلاة القادمة</p><p className="mt-1 text-sm font-semibold text-accent-foreground">{nextPrayer ? `${nextPrayer.name}${nextPrayer.tomorrow ? ' · غدًا' : ''} · ${nextPrayer.time}` : nextPendingPrayer ? `${nextPendingPrayer.name} · ${nextPendingPrayer.time}` : 'أكملت صلوات اليوم'}</p></div>{nextPrayer && <strong className="rounded-xl bg-primary px-3 py-2 text-xs text-primary-foreground" aria-label={`الوقت المتبقي لصلاة ${nextPrayer.name}`}>{formatPrayerCountdown(nextPrayer.remainingMs)}</strong>}</div></div>

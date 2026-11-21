@@ -1,12 +1,12 @@
 'use client'
 
-import { AlertCircle, CheckCircle2, CloudOff, CloudUpload, RefreshCw } from 'lucide-react'
+import { AlertCircle, CheckCircle2, CloudOff, CloudUpload, HardDrive, RefreshCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useCommandCenter } from '@/lib/command-center-store'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 
-export function SyncStatus() {
+export function SyncStatus({ hasSession }: { hasSession: boolean }) {
   const { syncOperations, retryFailedSyncs } = useCommandCenter()
   const [retrying, setRetrying] = useState(false)
   const [online, setOnline] = useState(true)
@@ -33,6 +33,10 @@ export function SyncStatus() {
     }
   }
 
+  if (!hasSession) {
+    return <Badge variant="secondary"><HardDrive data-icon="inline-start" /> حفظ على الجهاز</Badge>
+  }
+
   if (!online) {
     return (
       <Badge variant="warning" role="status" aria-live="polite">
@@ -46,7 +50,7 @@ export function SyncStatus() {
     return (
       <Badge variant="positive" role="status" aria-live="polite">
         <CheckCircle2 data-icon="inline-start" />
-        البيانات متزامنة
+        مفيش تغييرات في انتظار المزامنة
       </Badge>
     )
   }

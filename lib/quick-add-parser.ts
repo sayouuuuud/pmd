@@ -4,7 +4,8 @@ export type ParsedQuickAdd = {
   kind: QuickAddKind
   title: string
   body?: string
-  dueLabel?: string
+  dueDay?: 'today' | 'tomorrow'
+  dueTime?: string
   amount?: number
   financeKind?: 'expense' | 'income'
   category?: string
@@ -25,22 +26,26 @@ function normalizeDigits(value: string) {
 }
 
 function clean(value: string) {
-  return value.replace(/[،,]+/g, ' ').replace(/\s+/g, ' ').replace(/^[\s:：-]+|[\s:：-]+$/g, '').trim()
+  return value.replace(/،|(?<![0-9٠-٩۰-۹]),|,(?![0-9٠-٩۰-۹])/gu, ' ').replace(/\s+/g, ' ').replace(/^[\s:：-]+|[\s:：-]+$/g, '').trim()
 }
 
-function extractDueLabel(value: string) {
-  const normalized = normalizeDigits(value)
-  const dayWord = '(?:بكرة|بكره|غدا|غدًا|غداً|النهارده|النهاردة|اليوم)'
-  const hasTomorrow = new RegExp(`(?:^|\\s)(?:بكرة|بكره|غدا|غدًا|غداً)(?=$|\\s)`, 'u').test(normalized)
-  const hasToday = new RegExp(`(?:^|\\s)(?:النهارده|النهاردة|اليوم)(?=$|\\s)`, 'u').test(normalized)
-  const timeMatch = normalized.match(/(?:الساعة|ساعه)\s*(\d{1,2})(?:\s*[:٫.]\s*(\d{1,2}))?/u)
-  const time = timeMatch ? `${timeMatch[1].padStart(2, '0')}:${(timeMatch[2] ?? '00').padStart(2, '0')}` : ''
-  const day = hasTomorrow ? 'بكرة' : hasToday ? 'النهاردة' : ''
-  const dueLabel = day || time ? [day || 'النهاردة', time].filter(Boolean).join(' · ') : 'النهاردة'
-  const withoutDue = clean(value
-    .replace(new RegExp(`(?:^|\\s)${dayWord}(?=$|\\s)`, 'gu'), ' ')
-    .replace(/(?:الساعة|ساعه)\s*[0-9٠-٩۰-۹]{1,2}(?:\s*[:٫.]\s*[0-9٠-٩۰-۹]{1,2})?/gu, ''))
-  return { dueLabel, withoutDue }
+function extractTaskSchedule(value: string) {
+  const tomorrow = /(?:^|\s)(?:بكرة|بكره|غدا|غدًا|غداً)(?=$|\s)/u
+  const today = /(?:^|\s)(?:النهارده|النهاردة|اليوم)(?=$|\s)/u
+  const dueDay = tomorrow.test(value) ? 'tomorrow' as const : today.test(value) ? 'today' as const : undefined
+  const timeMatch = normalizeDigits(value).match(/(?:الساعة|ساعه)\s*(\d{1,2})(?:\s*[:٫.]\s*(\d{1,2}))?(?:\s*(صباحًا|صباحا|الصبح|ص|مساءً|مساء|المساء|بالليل|م))?(?=$|\s)/u)
+  let dueTime: string | undefined
+  let title = value
+  if (timeMatch?.index !== undefined) {
+    const hour = Number(timeMatch[1])
+    const minute = timeMatch[2] ?? '00'
+    const meridiem = timeMatch[3]
+    const isEvening = meridiem && /^(?:م|بالليل)/u.test(meridiem)
+    const hour24 = meridiem ? (hour >= 1 && hour <= 12 ? (hour % 12) + (isEvening ? 12 : 0) : 24) : hour
+    dueTime = `${String(hour24).padStart(2, '0')}:${minute.padStart(2, '0')}`
+    title = `${value.slice(0, timeMatch.index)} ${value.slice(timeMatch.index + timeMatch[0].length)}`
+  }
+  return { dueDay, dueTime, withoutDue: clean(title.replace(tomorrow, ' ').replace(today, ' ')) }
 }
 
 function categoryFor(title: string) {
@@ -91,7 +96,7 @@ export function parseQuickAdd(kind: QuickAddKind, input: string): ParsedQuickAdd
     return title ? { kind, title, entertainmentType, genre: 'عام' } : null
   }
 
-  const { dueLabel, withoutDue } = extractDueLabel(text)
+  const { dueDay, dueTime, withoutDue } = extractTaskSchedule(text)
   const title = clean(withoutDue.replace(/^(?:(?:ضيف|أضف|اضف|مهمة|اعمل|اعملّي)\s*)+/u, ''))
-  return title ? { kind, title, dueLabel } : null
+  return title ? { kind, title, dueDay, dueTime } : null
 }

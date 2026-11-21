@@ -13,17 +13,17 @@ export function PageShell({
   children?: React.ReactNode
 }) {
   return (
-    <main id="main-content" aria-labelledby="page-title" className="mx-auto max-w-7xl p-4 md:p-6">
+    <main aria-labelledby="page-title" className="mx-auto max-w-7xl p-3 sm:p-4 md:p-6">
       <TopNav />
 
-      <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
+      <div id="main-content" tabIndex={-1} className="mt-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 id="page-title" className="text-4xl font-medium tracking-tight text-balance">{title}</h1>
+          <h1 id="page-title" className="text-2xl font-bold tracking-tight text-balance sm:text-3xl">{title}</h1>
           <p className="mt-1.5 text-sm text-muted-foreground">{description}</p>
         </div>
       </div>
 
-      <div className="mt-6">
+      <div className="mt-4">
         {children ?? (
           <div className="flex flex-col items-center justify-center gap-3 rounded-3xl bg-card px-6 py-24 text-center">
             <div className="flex h-14 w-14 items-center justify-center rounded-full bg-accent">

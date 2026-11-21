@@ -33,11 +33,11 @@ export function hasDependencyCycle(taskId: string, dependencyIds: string[], task
   return visit(taskId)
 }
 
-export function getBlockingTasks(task: TaskLike, tasks: TaskLike[]) {
+export function getBlockingTasks<T extends TaskLike>(task: TaskLike, tasks: T[]) {
   const byId = new Map(tasks.map((item) => [item.id, item]))
   return (task.dependencyIds ?? [])
     .map((id) => byId.get(id))
-    .filter((item): item is TaskLike => Boolean(item && item.status !== 'done'))
+    .filter((item): item is T => Boolean(item && item.status !== 'done'))
 }
 
 export function isTaskBlocked(task: TaskLike, tasks: TaskLike[]) {

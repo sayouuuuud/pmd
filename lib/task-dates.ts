@@ -16,16 +16,19 @@ export function localDateKey(date = new Date()) {
 }
 
 export function legacyLabelToDueAt(label: string, now = new Date()) {
+  const [day, time] = label.split('·').map((part) => part.trim())
+  if (/^\d{4}-\d{2}-\d{2}$/.test(day)) return combineLocalDateTime(day, time || '09:00')
+
   const date = new Date(now)
-  date.setHours(9, 0, 0, 0)
-  if (label === 'بكرة') date.setDate(date.getDate() + 1)
-  else if (label === 'هذا الأسبوع' || label === 'الأسبوع ده') date.setDate(date.getDate() + 7)
-  else if (label === 'بعدين' || label === 'بدون موعد') return undefined
-  return date.toISOString()
+  if (day === 'بكرة') date.setDate(date.getDate() + 1)
+  else if (day === 'هذا الأسبوع' || day === 'الأسبوع ده') date.setDate(date.getDate() + 7)
+  else if (day !== 'النهاردة' && day !== 'النهارده' && day !== 'اليوم') return undefined
+  return combineLocalDateTime(localDateKey(date), time || '09:00')
 }
 
 export function taskDueAt(task: TaskDateLike, now = new Date()) {
-  return task.dueAt ?? legacyLabelToDueAt(task.dueLabel ?? '', now)
+  if (task.dueAt && Number.isFinite(Date.parse(task.dueAt))) return task.dueAt
+  return legacyLabelToDueAt(task.dueLabel ?? '', now)
 }
 
 export function isTaskOverdue(task: TaskDateLike, now = new Date()) {
@@ -48,9 +51,10 @@ export function formatTaskDue(task: TaskDateLike) {
 }
 
 export function combineLocalDateTime(date: string, time = '09:00') {
-  if (!date) return undefined
-  const value = new Date(`${date}T${time || '09:00'}:00`)
-  return Number.isNaN(value.getTime()) ? undefined : value.toISOString()
+  const clockTime = time || '09:00'
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(clockTime)) return undefined
+  const value = new Date(`${date}T${clockTime}:00`)
+  return Number.isNaN(value.getTime()) || localDateKey(value) !== date ? undefined : value.toISOString()
 }
 
 export function nextRecurringDueAt(dueAt: string, recurrence: TaskRecurrence) {

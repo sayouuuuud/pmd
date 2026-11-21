@@ -1,34 +1,48 @@
 'use client'
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { usePathname } from 'next/navigation'
+import { createContext, useContext, useEffect, useState } from 'react'
 
 export type AppMode = 'personal' | 'work'
 
 const STORAGE_KEY = 'pmd-app-mode'
 
-type AppModeContextValue = {
-  mode: AppMode
-  setMode: (mode: AppMode) => void
+const personalPaths = ['/daily-plan', '/habits', '/goals', '/journal', '/religious', '/entertainment', '/review', '/onboarding']
+const workPaths = ['/workspace', '/projects', '/money/billing']
+
+function getRouteMode(pathname: string): AppMode | undefined {
+  const isWithin = (path: string) => pathname === path || pathname.startsWith(`${path}/`)
+  if (workPaths.some(isWithin)) return 'work'
+  if (pathname === '/' || personalPaths.some(isWithin)) return 'personal'
 }
 
-const AppModeContext = createContext<AppModeContextValue | null>(null)
+const AppModeContext = createContext<AppMode | null>(null)
 
 export function AppModeProvider({ children }: { children: React.ReactNode }) {
-  const [mode, setModeState] = useState<AppMode>('personal')
+  const routeMode = getRouteMode(usePathname())
+  const [savedMode, setSavedMode] = useState<AppMode>('personal')
+  const mode = routeMode ?? savedMode
 
   useEffect(() => {
-    const savedMode = window.localStorage.getItem(STORAGE_KEY)
-    if (savedMode === 'personal' || savedMode === 'work') setModeState(savedMode)
+    try {
+      const stored = window.localStorage.getItem(STORAGE_KEY)
+      if (stored === 'personal' || stored === 'work') setSavedMode(stored)
+    } catch {
+      // Navigation also works when browser storage is unavailable.
+    }
   }, [])
 
-  const setMode = useCallback((nextMode: AppMode) => {
-    setModeState(nextMode)
-    window.localStorage.setItem(STORAGE_KEY, nextMode)
-  }, [])
+  useEffect(() => {
+    if (!routeMode) return
+    setSavedMode(routeMode)
+    try {
+      window.localStorage.setItem(STORAGE_KEY, routeMode)
+    } catch {
+      // Keep the current mode in memory.
+    }
+  }, [routeMode])
 
-  const value = useMemo(() => ({ mode, setMode }), [mode, setMode])
-
-  return <AppModeContext.Provider value={value}>{children}</AppModeContext.Provider>
+  return <AppModeContext.Provider value={mode}>{children}</AppModeContext.Provider>
 }
 
 export function useAppMode() {

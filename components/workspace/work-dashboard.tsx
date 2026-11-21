@@ -10,6 +10,7 @@ import { StatCard } from '@/components/ui/stat-card'
 import { readWorkspaceFallback, type Client, type WorkspaceFallback } from '@/lib/workspace-types'
 import { useCommandCenter } from '@/lib/command-center-store'
 import { withDerivedProjectProgress } from '@/lib/project-progress'
+import { isTaskOverdue } from '@/lib/task-dates'
 
 type WorkspacesPayload = { workspaces?: { id: string; name?: string; role?: string }[]; activeWorkspaceId?: string }
 type ClientsPayload = { clients?: Client[] }
@@ -20,7 +21,7 @@ function money(amount: number, currency = 'جنيه') {
 
 export function WorkDashboard() {
   const { projects, tasks, projectUpdates, projectPricings, financeEntries } = useCommandCenter()
-  const [fallback, setFallback] = useState<WorkspaceFallback>(readWorkspaceFallback())
+  const [fallback, setFallback] = useState<WorkspaceFallback>(readWorkspaceFallback)
   const [workspaceId, setWorkspaceId] = useState('local-personal')
   const [workspaceName, setWorkspaceName] = useState('مساحتي الشخصية')
   const [backendAvailable, setBackendAvailable] = useState(false)
@@ -63,10 +64,13 @@ export function WorkDashboard() {
   const clients = useMemo(() => fallback.clientsByWorkspace[workspaceId] ?? [], [fallback.clientsByWorkspace, workspaceId])
   const clientIds = useMemo(() => new Set(clients.map((client) => client.id)), [clients])
   const clientPricing = useMemo(() => projectPricings.filter((pricing) => pricing.clientId && clientIds.has(pricing.clientId)), [clientIds, projectPricings])
-  const clientProjectIds = useMemo(() => new Set(clientPricing.map((pricing) => pricing.projectId)), [clientPricing])
+  const clientProjectIds = useMemo(() => new Set([
+    ...clientPricing.map((pricing) => pricing.projectId),
+    ...displayedProjects.filter((project) => project.clientId && clientIds.has(project.clientId)).map((project) => project.id),
+  ]), [clientIds, clientPricing, displayedProjects])
   const clientProjects = useMemo(() => displayedProjects.filter((project) => clientProjectIds.has(project.id)), [clientProjectIds, displayedProjects])
   const activeTasks = useMemo(() => tasks.filter((task) => task.projectId && clientProjectIds.has(task.projectId) && task.status !== 'done'), [clientProjectIds, tasks])
-  const overdueTasks = activeTasks.filter((task) => /متأخر|أمس|أول أمس/.test(task.dueLabel))
+  const overdueTasks = loading ? [] : activeTasks.filter((task) => isTaskOverdue(task))
   const outstanding = clientPricing.filter((pricing) => pricing.status === 'expected' || pricing.status === 'due').reduce((sum, pricing) => sum + pricing.amount, 0)
   const received = clientPricing.filter((pricing) => pricing.status === 'received').reduce((sum, pricing) => sum + pricing.amount, 0)
   const recentUpdates = [...projectUpdates].filter((update) => clientProjectIds.has(update.projectId)).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 5)
@@ -81,7 +85,7 @@ export function WorkDashboard() {
           <p className="mt-1 text-xs text-muted-foreground">سياق العمل الحالي</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <span className={`rounded-full px-3 py-1.5 text-xs font-medium ${backendAvailable ? 'bg-positive/15 text-positive-foreground' : 'bg-warning/15 text-warning-foreground'}`}>{backendAvailable ? 'مزامنة العملاء مفعّلة' : 'بيانات محلية مؤقتة'}</span>
+          <span className={`rounded-full px-3 py-1.5 text-xs font-medium ${backendAvailable ? 'bg-positive/15 text-positive-foreground' : 'bg-warning/15 text-warning-foreground'}`}>{backendAvailable ? 'مزامنة العملاء مفعّلة' : 'بيانات محفوظة على الجهاز'}</span>
           <Link href="/workspace" className="inline-flex items-center gap-2 rounded-full bg-card px-4 py-2.5 text-xs font-semibold"><ArrowLeft className="h-4 w-4" /> مساحة العمل</Link>
         </div>
       </div>
@@ -100,7 +104,7 @@ export function WorkDashboard() {
           <div className="grid gap-3 sm:grid-cols-2">
             {clients.slice(0, 8).map((client) => {
               const pricing = clientPricing.filter((item) => item.clientId === client.id)
-              const projectIds = new Set(pricing.map((item) => item.projectId))
+              const projectIds = new Set([...pricing.map((item) => item.projectId), ...clientProjects.filter((project) => project.clientId === client.id).map((project) => project.id)])
               const due = pricing.filter((item) => item.status === 'expected' || item.status === 'due').reduce((sum, item) => sum + item.amount, 0)
               return <Link key={client.id} href={`/workspace/clients/${encodeURIComponent(client.id)}`} className="rounded-2xl border border-border bg-muted/20 p-4 transition-colors hover:border-primary/50 hover:bg-accent/40"><div className="flex items-start gap-3"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground"><BriefcaseBusiness className="h-4 w-4" /></span><div className="min-w-0 flex-1"><p className="truncate font-semibold">{client.name}</p><p className="mt-1 truncate text-xs text-muted-foreground">{client.company ?? 'بدون شركة محددة'}</p></div><ArrowLeft className="h-4 w-4 shrink-0 text-muted-foreground" /></div><div className="mt-4 flex flex-wrap gap-1.5 text-[11px] text-muted-foreground"><span className="rounded-full bg-card px-2 py-1">{projectIds.size} مشاريع</span><span className="rounded-full bg-card px-2 py-1">{pricing.length} دفعات</span>{due > 0 ? <span className="rounded-full bg-warning/15 px-2 py-1 text-warning-foreground">{money(due, pricing[0]?.currency ?? currency)} مفتوح</span> : null}</div></Link>
             })}
@@ -115,8 +119,8 @@ export function WorkDashboard() {
           </div>
         </ContentCard>
 
-        <ContentCard className="lg:col-span-7" title="المشاريع المرتبطة بالعملاء" description="المشاريع التي تحتوي على دفعة مرتبطة بعميل.">
-          {clientProjects.length === 0 ? <EmptyState icon={FolderKanban} title="لا توجد مشاريع مرتبطة بعد" description="من تفاصيل المشروع أضف تسعيرًا واربطه بعميل حتى يظهر هنا." action={<Link href="/projects" className="inline-flex rounded-full bg-card px-4 py-2.5 text-xs font-semibold text-primary">فتح المشاريع</Link>} /> : <div className="space-y-2">{clientProjects.slice(0, 6).map((project) => { const linkedTasks = tasks.filter((task) => task.projectId === project.id); return <Link key={project.id} href={`/projects?project=${encodeURIComponent(project.id)}`} className="flex items-center gap-3 rounded-2xl bg-muted/60 px-3 py-3 transition-colors hover:bg-accent"><span className="flex h-8 w-8 items-center justify-center rounded-xl bg-card text-primary"><FolderKanban className="h-4 w-4" /></span><span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{project.title}</span><span className="mt-1 block text-xs text-muted-foreground">{linkedTasks.filter((task) => task.status !== 'done').length} مهام مفتوحة · {project.progress}% مكتمل</span></span><span className="text-xs text-muted-foreground">{project.dueLabel}</span><ArrowLeft className="h-4 w-4" /></Link> })}</div>}
+        <ContentCard className="lg:col-span-7" title="المشاريع المرتبطة بالعملاء" description="المشاريع المرتبطة مباشرة بعميل أو بدفعة تخصه.">
+          {clientProjects.length === 0 ? <EmptyState icon={FolderKanban} title="لا توجد مشاريع مرتبطة بعد" description="اختار عميل من تفاصيل المشروع عشان يظهر هنا." action={<Link href="/projects" className="inline-flex rounded-full bg-card px-4 py-2.5 text-xs font-semibold text-primary">فتح المشاريع</Link>} /> : <div className="space-y-2">{clientProjects.slice(0, 6).map((project) => { const linkedTasks = tasks.filter((task) => task.projectId === project.id); return <Link key={project.id} href={`/projects?project=${encodeURIComponent(project.id)}`} className="flex items-center gap-3 rounded-2xl bg-muted/60 px-3 py-3 transition-colors hover:bg-accent"><span className="flex h-8 w-8 items-center justify-center rounded-xl bg-card text-primary"><FolderKanban className="h-4 w-4" /></span><span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{project.title}</span><span className="mt-1 block text-xs text-muted-foreground">{linkedTasks.filter((task) => task.status !== 'done').length} مهام مفتوحة · {project.progress}% مكتمل</span></span><span className="text-xs text-muted-foreground">{project.dueLabel}</span><ArrowLeft className="h-4 w-4" /></Link> })}</div>}
         </ContentCard>
 
         <ContentCard className="lg:col-span-5" title="آخر تحديثات العمل" description="آخر ما تم تسجيله في المشاريع المرتبطة.">
