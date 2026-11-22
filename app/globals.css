@@ -111,7 +111,7 @@
   --chart-pink: #ec4899;
   --chart-emerald: #0f766e;
   --chart-slate: #64748b;
-  --radius: 0.5rem;
+  --radius: 1rem;
 }
 
 .dark {
@@ -183,49 +183,3 @@
     outline-offset: 2px;
   }
 }
-
-.workspace-main {
-  max-width: 88rem;
-  margin-inline: auto;
-  padding: 12px;
-}
-.workspace-sidebar { display: none; }
-.workspace-topbar { border-radius: 6px; }
-
-@media (min-width: 1024px) {
-  .workspace-main {
-    max-width: none;
-    margin-inline-start: 224px;
-    margin-inline-end: 0;
-    padding: 88px 32px 32px;
-  }
-  .workspace-topbar {
-    position: fixed;
-    z-index: 30;
-    inset-block-start: 0;
-    inset-inline-start: 224px;
-    inset-inline-end: 0;
-    height: 64px;
-    display: flex;
-    align-items: center;
-    border-width: 0 0 1px;
-    border-radius: 0;
-    padding: 8px 24px;
-  }
-  .workspace-topbar > div { width: 100%; }
-  .workspace-sidebar {
-    position: fixed;
-    z-index: 35;
-    inset-block: 0;
-    inset-inline-start: 0;
-    display: flex;
-    width: 224px;
-    flex-direction: column;
-    border-inline-end: 1px solid var(--border);
-    background: var(--card);
-  }
-}
-
-.dashboard-overview .rounded-3xl,
-.dashboard-overview .rounded-2xl { border-radius: 8px; }
-.dashboard-overview .rounded-full { border-radius: 4px; }
