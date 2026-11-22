@@ -71,7 +71,7 @@ export function DailyPlanWorkspace() {
   }
 
   return <div className="mx-auto grid max-w-6xl grid-cols-1 items-start gap-4 xl:grid-cols-12">
-    <ContentCard className="overflow-visible xl:col-span-8" title="خطة اليوم" description="رتّب يومك، وعدّل خطتك حسب احتياجك.">
+    <ContentCard className="overflow-visible xl:col-span-8" title="جدول اليوم" description="رتّب يومك، وعدّل خطتك حسب احتياجك.">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-muted/50 p-3">
         <label className="flex items-center gap-2 text-xs font-semibold text-muted-foreground" htmlFor="daily-plan-date"><CalendarDays className="h-4 w-4 text-primary" />عرض يوم</label>
         <Input id="daily-plan-date" type="date" value={viewDate} onChange={(event) => setViewDate(event.target.value)} className="h-8 w-auto rounded-xl text-xs" />
@@ -115,9 +115,9 @@ export function DailyPlanWorkspace() {
         <div className="mt-4 h-3 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${(completed / Math.max(activePlanItems.length, 1)) * 100}%` }} /></div>
         <p className="mt-3 text-xs text-muted-foreground">{formatNumber(completed)} عناصر مكتملة من {formatNumber(activePlanItems.length)} بعد استبعاد المتخطى</p>
       </ContentCard>
-      <ContentCard className="bg-surface-dark text-surface-dark-foreground" title="تركيز الفترة الحالية" description="اقتراح قابل للتعديل">
-        <div className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary"><Play className="h-4 w-4 fill-current text-primary-foreground" /></span><div><p className="text-sm font-semibold">{sortedVisiblePlanItems.find((item) => item.status === 'pending')?.title ?? 'وقت مفتوح'}</p><p className="mt-1 text-xs text-surface-dark-foreground/60">ابدأ بـ ٢٥ دقيقة فقط</p></div></div>
-        <div className="mt-5 flex items-center gap-2 text-xs text-surface-dark-foreground/60"><Sparkles className="h-4 w-4" /> لا تغيّر موعدك تلقائيًا</div>
+      <ContentCard className="border-s-4 border-s-primary bg-accent/50 text-foreground" title="تركيز الفترة الحالية" description="اقتراح قابل للتعديل">
+        <div className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary"><Play className="h-4 w-4 fill-current text-primary-foreground" /></span><div><p className="text-sm font-semibold">{sortedVisiblePlanItems.find((item) => item.status === 'pending')?.title ?? 'وقت مفتوح'}</p><p className="mt-1 text-xs text-muted-foreground">ابدأ بـ ٢٥ دقيقة فقط</p></div></div>
+        <div className="mt-5 flex items-center gap-2 text-xs text-muted-foreground"><Sparkles className="h-4 w-4" /> لا تغيّر موعدك تلقائيًا</div>
       </ContentCard>
     </div>
   </div>

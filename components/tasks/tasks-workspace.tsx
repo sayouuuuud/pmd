@@ -165,7 +165,7 @@ export function TasksWorkspace() {
           <div className="mt-1 space-y-5">
             {sections.filter(({ items }) => items.length > 0).map(({ title, items }) => <section key={title} aria-label={title}>
               <h3 className="mb-2 text-sm font-bold">{title} <span className="ms-1 font-medium text-muted-foreground">{formatNumber(items.length)}</span></h3>
-              <div className="space-y-2">
+              <div className="divide-y divide-border/50">
                 {items.map((task) => <TaskRow key={task.id} task={task} allTasks={tasks} actions={actions} overdue={title === 'متأخرة'} selecting={selecting} selected={selectedSet.has(task.id)}
                   onSelect={(checked) => setSelectedIds((ids) => checked ? [...ids, task.id] : ids.filter((id) => id !== task.id))}
                   onEdit={(trigger) => openTaskDialog(trigger, task)} onArchive={(trigger) => requestArchive(trigger, [task.id])} />)}
@@ -282,7 +282,7 @@ function TaskRow({ task, allTasks, actions, overdue, selecting, selected, onSele
     actions.updateTask(task.id, { dependencyIds })
   }
 
-  return <article id={`task-${task.id}`} className="scroll-mt-4 min-w-0 rounded-xl border border-border p-3 target:border-primary">
+  return <article id={`task-${task.id}`} className="scroll-mt-4 min-w-0 px-2 py-3 target:bg-accent">
     <div className="flex min-w-0 items-center gap-2">
       {selecting && <Checkbox checked={selected} onChange={(event) => onSelect(event.currentTarget.checked)} aria-label={`تحديد ${task.title}`} />}
       <Button type="button" size="icon" variant="ghost" className="size-10 shrink-0 rounded-full" disabled={blocked} aria-pressed={done}
