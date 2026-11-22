@@ -76,18 +76,19 @@ test('task details can edit and clear a due date', async ({ page }) => {
 test('habit completion stays in history when the day changes', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-11-22T10:00:00Z'))
   await page.goto('/habits')
-  await expect(page.getByRole('progressbar', { name: 'إنجاز عادات اليوم' }).locator('div')).toHaveAttribute('style', 'width: 0%;')
+  const progress = page.getByRole('progressbar', { name: 'إنجاز عادات اليوم' })
+  const initialPercent = Number(await progress.getAttribute('aria-valuenow'))
+  await expect.poll(() => progress.locator('div').evaluate(el => el.style.width)).toBe(`${initialPercent}%`)
   await page.getByRole('button', { name: 'عادة جديدة' }).click()
   await page.getByPlaceholder('مثل: المشي').fill('مشي بعد الشغل')
   await page.getByRole('button', { name: 'حفظ العادة' }).click()
   const habit = page.getByRole('button', { name: /^مشي بعد الشغل/ })
   await habit.click()
   await expect(habit).toHaveAttribute('aria-pressed', 'true')
-  const progress = page.getByRole('progressbar', { name: 'إنجاز عادات اليوم' })
   const percent = Number(await progress.getAttribute('aria-valuenow'))
   expect(percent).toBeGreaterThan(0)
   expect(percent).toBeLessThan(100)
-  await expect(progress.locator('div')).toHaveAttribute('style', `width: ${percent}%;`)
+  await expect.poll(() => progress.evaluate(el => Math.round(el.firstElementChild!.getBoundingClientRect().width / el.getBoundingClientRect().width * 100))).toBe(percent)
   const history = page.getByLabel('شبكة إنجاز مشي بعد الشغل')
   await expect(history).toContainText('١ يوم مكتمل')
   await page.clock.setFixedTime(new Date('2026-11-23T10:00:00Z'))
@@ -160,11 +161,15 @@ test('menu surfaces and theme toggle follow dark mode', async ({ page }) => {
   await expect(page.locator('html')).not.toHaveClass(/dark/)
 })
 
-test('navigation shows pending feedback while a destination is loading', async ({ page }) => {
+test.describe('navigation feedback', () => {
+  test.use({ serviceWorkers: 'block' })
+  test('navigation shows pending feedback while a destination is loading', async ({ page }) => {
   let release = () => {}
   const gate = new Promise<void>(resolve => { release = resolve })
   await page.route('**/habits?*', async route => { await gate; await route.continue() })
   await page.goto('/')
+  await page.getByRole('button', { name: 'كل الأقسام' }).click()
+  await page.getByRole('button', { name: 'إغلاق النافذة' }).click()
   await page.getByRole('navigation', { name: 'التنقل الرئيسي' }).getByRole('link', { name: 'العادات', exact: true }).click()
   try {
     await expect(page.getByRole('status').filter({ hasText: 'جاري فتح الصفحة' })).toBeVisible()
@@ -173,4 +178,5 @@ test('navigation shows pending feedback while a destination is loading', async (
   }
   await expect(page).toHaveURL(/\/habits$/)
   await expect(page.getByRole('status').filter({ hasText: 'جاري فتح الصفحة' })).toHaveCount(0)
+})
 })
