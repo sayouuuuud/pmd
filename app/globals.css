@@ -64,7 +64,7 @@
 
 :root {
   color-scheme: light;
-  --background: #f7f8fa;
+  --background: #f7f6f2;
   --foreground: #202b3c;
   --card: #ffffff;
   --card-foreground: #202b3c;
@@ -82,7 +82,7 @@
   --border: #dce1e8;
   --input: #b8c2d0;
   --ring: #326ac0;
-  --surface: #f7f8fa;
+  --surface: #f6f4ef;
   --surface-dark: #14273a;
   --surface-dark-foreground: #ffffff;
   --positive: #e1eee4;
@@ -116,15 +116,15 @@
 
 .dark {
   color-scheme: dark;
-  --background: #161a21;
+  --background: #0f1117;
   --foreground: #e6eaf0;
-  --card: #1e232c;
+  --card: #1a1d27;
   --card-foreground: #e6eaf0;
-  --popover: #1e232c;
+  --popover: #1a1d27;
   --popover-foreground: #e6eaf0;
   --primary: #9cbcf4;
   --primary-foreground: #16243c;
-  --secondary: #2b313c;
+  --secondary: #303644;
   --secondary-foreground: #d8e0eb;
   --muted: #282e38;
   --muted-foreground: #b3bdcd;
@@ -182,4 +182,29 @@
     outline: 3px solid color-mix(in srgb, var(--ring) 45%, transparent);
     outline-offset: 2px;
   }
+}
+
+.navigation-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 100;
+  display: block;
+  height: 3px;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--accent);
+}
+.navigation-progress > span[aria-hidden] {
+  display: block;
+  width: 35%;
+  height: 100%;
+  background: var(--primary);
+  animation: navigation-loading 1.1s ease-in-out infinite;
+}
+@keyframes navigation-loading {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(390%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .navigation-progress > span[aria-hidden] { animation: none; width: 100%; }
 }

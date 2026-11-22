@@ -27,7 +27,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<Theme>('light')
 
   useEffect(() => {
-    const savedTheme = window.localStorage.getItem(THEME_STORAGE_KEY)
+    let savedTheme: string | null = null
+    try { savedTheme = window.localStorage.getItem(THEME_STORAGE_KEY) } catch {}
     const nextTheme: Theme = savedTheme === 'dark' || savedTheme === 'light' ? savedTheme : getSystemTheme()
     setThemeState(nextTheme)
     applyTheme(nextTheme)
@@ -35,7 +36,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   function setTheme(nextTheme: Theme) {
     setThemeState(nextTheme)
-    window.localStorage.setItem(THEME_STORAGE_KEY, nextTheme)
+    try { window.localStorage.setItem(THEME_STORAGE_KEY, nextTheme) } catch {}
     applyTheme(nextTheme)
   }
 

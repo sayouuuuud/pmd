@@ -3,7 +3,7 @@ import type { Metadata, Viewport } from 'next'
 import { Cairo } from 'next/font/google'
 import './globals.css'
 import { CommandCenterProvider } from '@/lib/command-center-store'
-import { PwaRegister } from '@/components/pwa/pwa-register'
+import { PwaProvider } from '@/components/pwa/pwa-register'
 import { ThemeProvider, themeBootstrapScript } from '@/components/theme/theme-provider'
 import { AppModeProvider } from '@/components/layout/app-mode-provider'
 
@@ -41,8 +41,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   colorScheme: 'light dark',
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f7f8fa' },
-    { media: '(prefers-color-scheme: dark)', color: '#161a21' },
+    { media: '(prefers-color-scheme: light)', color: '#f7f6f2' },
+    { media: '(prefers-color-scheme: dark)', color: '#0f1117' },
   ],
   userScalable: true,
 }
@@ -56,13 +56,14 @@ export default function RootLayout({
     <html lang="ar" dir="rtl" className="bg-background" suppressHydrationWarning>
       <body className={`${cairo.variable} font-sans antialiased`}>
         <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: themeBootstrapScript }} />
-        <PwaRegister />
         <ThemeProvider>
+          <PwaProvider>
           <AppModeProvider>
             <CommandCenterProvider>
               {children}
             </CommandCenterProvider>
           </AppModeProvider>
+          </PwaProvider>
         </ThemeProvider>
         {process.env.VERCEL === '1' && <Analytics />}
       </body>

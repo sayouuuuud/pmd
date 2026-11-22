@@ -20,7 +20,7 @@ export function ContentCard({
   iconClassName?: string
 }) {
   return (
-    <section className={cn('min-w-0 overflow-hidden rounded-3xl border border-border/80 bg-card p-4 shadow-[0_5px_22px_rgba(65,37,35,0.045)] sm:p-5', className)}>
+    <section className={cn('min-w-0 overflow-hidden rounded-3xl border border-border/80 bg-card p-4 shadow-[0_2px_10px_rgba(0,0,0,0.04)] sm:p-5', className)}>
       {(title || description || action) && (
         <div className="mb-4 flex min-w-0 items-start justify-between gap-3">
           <div className="flex min-w-0 items-start gap-2.5">

@@ -113,7 +113,7 @@ export function Dialog({
         ref={dialogRef}
         tabIndex={-1}
         className={cn(
-          'w-full bg-card p-4 text-card-foreground shadow-2xl sm:p-6',
+          'scheme-light dark:scheme-dark w-full bg-card p-4 text-card-foreground shadow-2xl sm:p-6',
           placement === 'side' ? 'min-h-dvh max-w-2xl rounded-none border-s border-border sm:rounded-s-3xl' : 'max-w-lg rounded-3xl border border-border',
           className,
         )}

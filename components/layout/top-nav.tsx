@@ -1,17 +1,18 @@
 'use client'
 
-import Link from 'next/link'
+import { NavigationLink as Link } from './navigation-link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import {
   Activity, Archive, Bell, BookHeart, BriefcaseBusiness, CalendarCheck2, CalendarDays,
   Clapperboard, FolderKanban, LayoutGrid, Library, ListChecks, Menu, Moon, PanelsTopLeft,
-  Plus, Repeat, Search, Settings, StickyNote, Sun, Target, Wallet, type LucideIcon,
+  Download, RefreshCw, Plus, Repeat, Search, Settings, StickyNote, Sun, Target, Wallet, type LucideIcon,
 } from 'lucide-react'
 import { useAppMode } from '@/components/layout/app-mode-provider'
 import { QuickAddDialog } from '@/components/layout/quick-add-dialog'
 import { GlobalSearchDialog } from '@/components/search/global-search-dialog'
 import { SyncStatus } from '@/components/layout/sync-status'
+import { usePwa } from '@/components/pwa/pwa-register'
 import { useTheme } from '@/components/theme/theme-provider'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
@@ -82,6 +83,7 @@ export function TopNav() {
   const { reminders } = useCommandCenter()
   const { data: session } = authClient.useSession()
   const { theme, toggleTheme } = useTheme()
+  const pwa = usePwa()
   const mode = useAppMode()
   const [dialog, setDialog] = useState<'add' | 'search' | 'menu' | null>(null)
   const [notice, setNotice] = useState('')
@@ -113,7 +115,7 @@ export function TopNav() {
             <div role="group" aria-label="اختيار مساحة الاستخدام" className="flex rounded-xl bg-muted p-0.5">
               {(['personal', 'work'] as const).map((item) => (
                 <Link key={item} href={item === 'personal' ? home.href : workHome.href} aria-current={mode === item ? 'true' : undefined}
-                  className={cn('inline-flex h-10 items-center rounded-[0.65rem] px-2 text-xs font-semibold sm:px-4', mode === item ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}>
+                  className={cn('inline-flex h-10 items-center rounded-[0.65rem] px-2 text-xs font-semibold sm:px-4', mode === item ? 'bg-accent font-bold text-accent-foreground ring-1 ring-primary/30' : 'text-muted-foreground hover:text-foreground')}>
                   {item === 'personal' ? 'شخصي' : 'شغل'}
                 </Link>
               ))}
@@ -171,6 +173,9 @@ export function TopNav() {
         <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
           <SyncStatus hasSession={Boolean(session?.user)} />
           <div className="flex flex-wrap gap-2">
+            {pwa.notice && <p role="status" className="basis-full text-xs text-muted-foreground">{pwa.notice}</p>}
+            {pwa.canInstall && <Button type="button" variant="outline" onClick={() => void pwa.install()}><Download aria-hidden="true" />تثبيت مساحتي</Button>}
+            {pwa.updateReady && <Button type="button" variant="outline" onClick={pwa.applyUpdate}><RefreshCw aria-hidden="true" />تحديث التطبيق</Button>}
             <Button type="button" variant="outline" onClick={toggleTheme}>
               {theme === 'dark' ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
               {theme === 'dark' ? 'الوضع الفاتح' : 'الوضع الداكن'}

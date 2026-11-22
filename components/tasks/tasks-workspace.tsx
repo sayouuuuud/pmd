@@ -1,8 +1,11 @@
 'use client'
 
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Archive, Check, ChevronDown, Clock3, CornerUpLeft, ListChecks, LockKeyhole, Pencil, Plus, Repeat2, Search, Trash2 } from 'lucide-react'
+import { Archive, ChevronDown, Clock3, CornerUpLeft, ListChecks, LockKeyhole, Pencil, Plus, Repeat2, Search, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { CompletionMark } from '@/components/ui/completion-mark'
+import { Badge } from '@/components/ui/badge'
+import { formatNumber } from '@/lib/display-format'
 import { Checkbox } from '@/components/ui/checkbox'
 import { ContentCard } from '@/components/ui/content-card'
 import { Dialog } from '@/components/ui/dialog'
@@ -123,7 +126,7 @@ export function TasksWorkspace() {
 
   return (
     <>
-      <ContentCard title="قائمة المهام" action={<Button type="button" onClick={(event) => openTaskDialog(event.currentTarget)}><Plus aria-hidden="true" />مهمة جديدة</Button>}>
+      <ContentCard className="mx-auto max-w-6xl" title="قائمة المهام" action={<Button type="button" onClick={(event) => openTaskDialog(event.currentTarget)}><Plus aria-hidden="true" />مهمة جديدة</Button>}>
         <div className="space-y-3">
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
             <div className="relative col-span-2 min-w-0 sm:col-span-1">
@@ -144,7 +147,7 @@ export function TasksWorkspace() {
             <label className="flex min-h-9 items-center gap-2 text-sm">
               <Checkbox checked={visibleTasks.length > 0 && selected.length === visibleTasks.length} disabled={!visibleTasks.length}
                 onChange={(event) => setSelectedIds(event.currentTarget.checked ? visibleTasks.map(({ id }) => id) : [])} aria-label="تحديد كل المهام الظاهرة" />
-              {selected.length ? `${selected.length} محددة` : 'تحديد الكل'}
+              {selected.length ? `${formatNumber(selected.length)} محددة` : 'تحديد الكل'}
             </label>
             <Button type="button" size="sm" variant="outline" disabled={!completable.length} onClick={completeSelected}>إكمال</Button>
             <Button type="button" size="sm" variant="outline" disabled={!selected.some(({ status }) => status !== 'in-progress')} onClick={() => { bulkUpdateTasks(selected.map(({ id }) => id), { status: 'in-progress' }); setSelectedIds([]); setNotice('تم نقل المهام للجارية') }}>نقل للجارية</Button>
@@ -161,7 +164,7 @@ export function TasksWorkspace() {
           action={query || filter !== 'all' ? <Button variant="outline" onClick={() => { setQuery(''); changeFilter('all') }}>عرض كل المهام</Button> : undefined} /> :
           <div className="mt-1 space-y-5">
             {sections.filter(({ items }) => items.length > 0).map(({ title, items }) => <section key={title} aria-label={title}>
-              <h3 className="mb-2 text-sm font-bold">{title} <span className="ms-1 font-medium text-muted-foreground">{items.length}</span></h3>
+              <h3 className="mb-2 text-sm font-bold">{title} <span className="ms-1 font-medium text-muted-foreground">{formatNumber(items.length)}</span></h3>
               <div className="space-y-2">
                 {items.map((task) => <TaskRow key={task.id} task={task} allTasks={tasks} actions={actions} overdue={title === 'متأخرة'} selecting={selecting} selected={selectedSet.has(task.id)}
                   onSelect={(checked) => setSelectedIds((ids) => checked ? [...ids, task.id] : ids.filter((id) => id !== task.id))}
@@ -246,7 +249,7 @@ function TaskForm({ task, onCancel, onSave }: { task?: Task; onCancel: () => voi
         <label className="space-y-1 text-sm"><span>الأولوية</span><Select value={priority} onChange={(event) => setPriority(event.target.value as Task['priority'])}><option value="high">عالية</option><option value="medium">متوسطة</option><option value="low">منخفضة</option></Select></label>
         <label className="space-y-1 text-sm"><span>التكرار</span><Select value={recurrence} onChange={(event) => { setRecurrence(event.target.value as TaskRecurrence); setError('') }}>{recurrences.map((value) => <option key={value} value={value}>{recurrenceLabel(value)}</option>)}</Select></label>
         <label className="space-y-1 text-sm"><span>التذكير</span><Select value={reminderMinutes} onChange={(event) => { setReminderMinutes(Number(event.target.value)); setError('') }}>
-          <option value={0}>بدون تذكير</option><option value={10}>قبل 10 دقائق</option><option value={30}>قبل 30 دقيقة</option><option value={60}>قبل ساعة</option><option value={1440}>قبل يوم</option>
+          <option value={0}>بدون تذكير</option><option value={10}>قبل ١٠ دقائق</option><option value={30}>قبل ٣٠ دقيقة</option><option value={60}>قبل ساعة</option><option value={1440}>قبل يوم</option>
         </Select></label>
       </div>
     </details>
@@ -282,22 +285,24 @@ function TaskRow({ task, allTasks, actions, overdue, selecting, selected, onSele
   return <article id={`task-${task.id}`} className="scroll-mt-4 min-w-0 rounded-xl border border-border p-3 target:border-primary">
     <div className="flex min-w-0 items-center gap-2">
       {selecting && <Checkbox checked={selected} onChange={(event) => onSelect(event.currentTarget.checked)} aria-label={`تحديد ${task.title}`} />}
-      <Button type="button" size="icon" variant={done ? 'default' : 'outline'} className="size-10 shrink-0 rounded-xl" disabled={blocked} aria-pressed={done}
+      <Button type="button" size="icon" variant="ghost" className="size-10 shrink-0 rounded-full" disabled={blocked} aria-pressed={done}
         onClick={() => actions.toggleTask(task.id)} aria-label={blocked ? `مهمة مقفولة: ${task.title}` : done ? `إعادة فتح ${task.title}` : `إكمال ${task.title}`}>
-        {blocked ? <LockKeyhole aria-hidden="true" /> : <Check aria-hidden="true" />}
+        {blocked ? <LockKeyhole aria-hidden="true" /> : <CompletionMark done={done} />}
       </Button>
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 max-w-4xl flex-1">
         <p className={cn('break-words text-sm font-semibold', done && 'text-muted-foreground line-through')}>{task.title}</p>
         <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
           <span className={cn('inline-flex items-center gap-1', overdue && 'text-destructive')}><Clock3 className="size-3" aria-hidden="true" />{formatTaskDue(task)}</span>
-          {task.status === 'in-progress' && <span>جارية</span>}
-          {task.priority === 'high' && <span>أولوية عالية</span>}
+          {task.status === 'in-progress' && <Badge variant="default">جارية</Badge>}
+          {task.priority === 'high' && <Badge variant="destructive">أولوية عالية</Badge>}
+          {task.priority === 'medium' && <Badge variant="warning">أولوية متوسطة</Badge>}
+          {done && <Badge variant="positive">مكتملة</Badge>}
           {task.recurrence && task.recurrence !== 'none' && <span className="inline-flex items-center gap-1"><Repeat2 className="size-3" aria-hidden="true" />{recurrenceLabel(task.recurrence)}</span>}
-          {totalSteps > 0 && <span>{doneSteps}/{totalSteps} خطوات</span>}
+          {totalSteps > 0 && <span>{formatNumber(doneSteps)}/{formatNumber(totalSteps)} خطوات</span>}
           {blocked && <span className="basis-full text-warning-foreground">في انتظار {blockers.map((item) => item.title).join('، ')}</span>}
         </div>
       </div>
-      <Button type="button" variant="ghost" size="icon" aria-expanded={expanded} aria-label={`تفاصيل ${task.title}`} onClick={() => setExpanded(!expanded)} className="size-10 shrink-0 rounded-xl">
+      <Button type="button" variant="ghost" size="icon" aria-expanded={expanded} aria-label={`تفاصيل ${task.title}`} onClick={() => setExpanded(!expanded)} className="size-10 shrink-0 rounded-xl" title="تفاصيل المهمة">
         <ChevronDown className={expanded ? 'rotate-180' : ''} aria-hidden="true" />
       </Button>
     </div>
