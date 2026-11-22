@@ -34,8 +34,6 @@
   --color-insight-warm-foreground: var(--insight-warm-foreground);
   --color-insight-violet: var(--insight-violet);
   --color-insight-violet-foreground: var(--insight-violet-foreground);
-  --color-insight-rose: var(--insight-rose);
-  --color-insight-rose-foreground: var(--insight-rose-foreground);
   --color-partial: var(--partial);
   --color-partial-foreground: var(--partial-foreground);
   --color-board-note-yellow: var(--board-note-yellow);
@@ -66,37 +64,35 @@
 
 :root {
   color-scheme: light;
-  --background: #f8f3eb;
-  --foreground: #292236;
-  --card: #fffdf9;
-  --card-foreground: #292236;
-  --popover: #fffdf9;
-  --popover-foreground: #292236;
-  --primary: #663c9a;
+  --background: #f0f1ed;
+  --foreground: #172738;
+  --card: #fffefb;
+  --card-foreground: #172738;
+  --popover: #fffefb;
+  --popover-foreground: #172738;
+  --primary: #25496c;
   --primary-foreground: #ffffff;
-  --secondary: #f2eaf8;
-  --secondary-foreground: #3d2e4d;
-  --muted: #f3ede7;
-  --muted-foreground: #625767;
-  --accent: #efe5fa;
-  --accent-foreground: #583682;
+  --secondary: #e9eff4;
+  --secondary-foreground: #304b64;
+  --muted: #edf0ed;
+  --muted-foreground: #526270;
+  --accent: #e4eef6;
+  --accent-foreground: #2a4c6e;
   --destructive: #a82e35;
-  --border: #e8dcd4;
-  --input: #d5c6d4;
-  --ring: #7545ac;
-  --surface: #f6efe9;
-  --surface-dark: #241a32;
+  --border: #dce2de;
+  --input: #b9c7cc;
+  --ring: #3b668c;
+  --surface: #f4f5f0;
+  --surface-dark: #14273a;
   --surface-dark-foreground: #ffffff;
-  --positive: #e1f2e6;
-  --positive-foreground: #295a43;
-  --warning: #ffe8d2;
-  --warning-foreground: #83401f;
-  --insight-warm: #ffead4;
-  --insight-warm-foreground: #824119;
-  --insight-violet: #eee5fa;
-  --insight-violet-foreground: #5c3587;
-  --insight-rose: #fce7ef;
-  --insight-rose-foreground: #80345e;
+  --positive: #e1eee4;
+  --positive-foreground: #2c5b43;
+  --warning: #ffead2;
+  --warning-foreground: #80411b;
+  --insight-warm: #fcead7;
+  --insight-warm-foreground: #7f421c;
+  --insight-violet: #e8eef3;
+  --insight-violet-foreground: #38536c;
   --partial: #fff3c4;
   --partial-foreground: #9a6700;
   --board-note-yellow: #fff7c7;
@@ -120,37 +116,35 @@
 
 .dark {
   color-scheme: dark;
-  --background: #1b1623;
-  --foreground: #f9f2f6;
-  --card: #251e2f;
-  --card-foreground: #f9f2f6;
-  --popover: #251e2f;
-  --popover-foreground: #f9f2f6;
-  --primary: #caaef7;
-  --primary-foreground: #301d43;
-  --secondary: #372c44;
-  --secondary-foreground: #f4eafb;
-  --muted: #302636;
-  --muted-foreground: #c8bbce;
-  --accent: #3e2e52;
-  --accent-foreground: #e4d3ff;
+  --background: #141c26;
+  --foreground: #f1f4f4;
+  --card: #1d2936;
+  --card-foreground: #f1f4f4;
+  --popover: #1d2936;
+  --popover-foreground: #f1f4f4;
+  --primary: #abcff0;
+  --primary-foreground: #122837;
+  --secondary: #2a3948;
+  --secondary-foreground: #dfeaf1;
+  --muted: #243342;
+  --muted-foreground: #bac9d1;
+  --accent: #2c4055;
+  --accent-foreground: #cce3f8;
   --destructive: #f38b8b;
-  --border: #473a4d;
-  --input: #59495e;
-  --ring: #caaef7;
-  --surface: #2e2537;
-  --surface-dark: #1a1323;
+  --border: #3c4c5a;
+  --input: #526778;
+  --ring: #aacff0;
+  --surface: #22313f;
+  --surface-dark: #101c29;
   --surface-dark-foreground: #ffffff;
-  --positive: #263e34;
-  --positive-foreground: #a4e0bc;
-  --warning: #4b302b;
-  --warning-foreground: #ffc99f;
-  --insight-warm: #493329;
-  --insight-warm-foreground: #ffd09f;
-  --insight-violet: #3c2d52;
-  --insight-violet-foreground: #dcc7ff;
-  --insight-rose: #482c43;
-  --insight-rose-foreground: #f7bfd8;
+  --positive: #294039;
+  --positive-foreground: #ade0bb;
+  --warning: #453323;
+  --warning-foreground: #ffd0a0;
+  --insight-warm: #463728;
+  --insight-warm-foreground: #ffd0a0;
+  --insight-violet: #303e4e;
+  --insight-violet-foreground: #c6daf0;
   --partial: #4a3b16;
   --partial-foreground: #f7cf70;
   --board-note-yellow: #493a16;
@@ -178,8 +172,7 @@
   body {
     @apply min-h-screen bg-background text-foreground font-sans;
     background-image:
-      radial-gradient(ellipse at 100% 0, color-mix(in srgb, var(--warning) 58%, transparent), transparent 38rem),
-      radial-gradient(ellipse at 0 20rem, color-mix(in srgb, var(--accent) 48%, transparent), transparent 40rem);
+      radial-gradient(ellipse at 100% 0, color-mix(in srgb, var(--accent) 66%, transparent), transparent 38rem);
   }
 
   button:focus-visible,

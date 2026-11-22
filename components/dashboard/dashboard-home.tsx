@@ -1,7 +1,6 @@
 'use client'
 
 import Link from 'next/link'
-import Image from 'next/image'
 import { useEffect, useState } from 'react'
 import { ArrowLeft, BookHeart, CalendarDays, Check, CircleDot, Clock3, Flame, ListChecks, NotebookPen, Repeat, Sun, WalletCards, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -9,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { ContentCard } from '@/components/ui/content-card'
 import { StatCard } from '@/components/ui/stat-card'
 import { TopNav } from '@/components/layout/top-nav'
+import { DashboardPet } from './dashboard-pet'
 import { isPrayerCompletedStatus, type PlanItem, type PrayerStatus, useCommandCenter } from '@/lib/command-center-store'
 import { formatPrayerCountdown, getNextPrayerCountdown } from '@/lib/prayer-countdown'
 import { combineLocalDateTime, formatTaskDue, isTaskDueToday, isTaskOverdue } from '@/lib/task-dates'
@@ -17,7 +17,7 @@ const planIconTones: Record<PlanItem['kind'], string> = {
   task: 'bg-accent text-accent-foreground',
   habit: 'bg-positive text-positive-foreground',
   prayer: 'bg-warning text-warning-foreground',
-  quran: 'bg-insight-rose text-insight-rose-foreground',
+  quran: 'bg-insight-warm text-insight-warm-foreground',
   rest: 'bg-secondary text-secondary-foreground',
 }
 
@@ -99,28 +99,25 @@ export function DashboardHome() {
   return (
     <main aria-labelledby="home-title" className="mx-auto max-w-7xl p-3 sm:p-4 md:p-6 2xl:max-w-[88rem]">
       <TopNav />
-      <section id="main-content" tabIndex={-1} className="mt-5 grid min-w-0 grid-cols-[minmax(0,1fr)_5.5rem] overflow-hidden rounded-3xl border border-warning-foreground/15 bg-linear-to-l from-warning/75 via-warning/30 to-card sm:grid-cols-[minmax(0,1fr)_42%]">
+      <section id="main-content" tabIndex={-1} className="mt-5 grid min-w-0 grid-cols-[minmax(0,1fr)_6rem] overflow-hidden rounded-3xl border border-[#304962] bg-[#14293d] text-[#f4f6f5] sm:grid-cols-[minmax(0,1fr)_38%]">
         <div className="min-w-0 p-4 sm:px-7 sm:py-6 lg:px-8 lg:py-7">
-          {hydratedDate && <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-medium text-muted-foreground">
-            <Sun className="size-4 shrink-0 text-warning-foreground" aria-hidden="true" />
+          {hydratedDate && <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-medium text-[#c0d3e1]">
+            <Sun className="size-4 shrink-0 text-[#ffb86d]" aria-hidden="true" />
             <time dateTime={hydratedDate}>{formatDate(hydratedDate)}</time>
             <span aria-hidden="true">·</span><span>{formatHijriDate(hydratedDate)}</span>
           </p>}
           <h1 id="home-title" className="mt-1.5 break-words text-3xl font-extrabold sm:text-4xl">أهلًا، {profile.name}</h1>
-          <Link href="/daily-plan" className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary/90">
+          <Link href="/daily-plan" className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#ffb86d] px-4 text-sm font-bold text-[#162637] transition-colors hover:bg-[#ffc88e]">
             فتح خطة اليوم <ArrowLeft className="size-4" aria-hidden="true" />
           </Link>
         </div>
-        <div aria-hidden="true" className="relative min-w-0 overflow-hidden bg-warning">
-          <Image src="/dashboard-morning.webp" alt="" fill sizes="(min-width: 1536px) 570px, (min-width: 640px) 42vw, 88px" loading="eager"
-            className="object-cover object-[34%_48%] dark:brightness-80 sm:object-[50%_45%]" />
-        </div>
+        <DashboardPet />
       </section>
 
       <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard label="إنجاز المهام" value={`${doneTasks}/${tasks.length}`} detail={`${tasks.filter((task) => task.status !== 'done').length} متبقية`} icon={ListChecks} tone="blue" href="/tasks" />
         <StatCard label="خطة اليوم" value={`${completedPlan}/${todaysPlan.length}`} detail="عناصر مكتملة" icon={CalendarDays} tone="green" href="/daily-plan" />
-        <StatCard label="العادات" value={`${doneHabits}/${habits.length}`} detail="اليوم" icon={Repeat} tone="rose" href="/habits" />
+        <StatCard label="العادات" value={`${doneHabits}/${habits.length}`} detail="اليوم" icon={Repeat} tone="purple" href="/habits" />
         <StatCard label="أعلى استمرارية" value={habits.length > 0 ? `${maxStreak}` : '—'} detail={habits.length > 0 ? 'يوم متواصل' : 'أضف عادة'} icon={Flame} tone="orange" href="/habits" />
       </div>
 
@@ -159,7 +156,7 @@ export function DashboardHome() {
         </ContentCard>
 
         <ContentCard className="lg:col-span-4" title="العادات" icon={Repeat} iconClassName="bg-positive text-positive-foreground" description="استمرارية صغيرة كل يوم"><div className="space-y-3">{habits.length > 0 ? habits.slice(0, 4).map((habit) => <div key={habit.id} className="flex items-center gap-3"><span className={`flex h-8 w-8 items-center justify-center rounded-full ${habit.doneToday ? 'bg-positive text-positive-foreground' : 'bg-muted text-muted-foreground'}`}><Check className="h-4 w-4" /></span><span className="flex-1 text-sm">{habit.title}</span><span className="flex items-center gap-1 text-xs text-muted-foreground"><Flame className="h-3.5 w-3.5 text-warning-foreground" />{habit.streak}</span></div>) : <div className="rounded-2xl bg-muted/70 px-4 py-5 text-center"><p className="text-sm font-semibold">عادة واحدة تكفي للبداية</p><p className="mt-1 text-xs leading-5 text-muted-foreground">اختر سلوكًا صغيرًا تريده أن يصبح أسهل مع الوقت.</p><Link href="/habits" className="mt-3 inline-flex rounded-full bg-card px-3 py-2 text-xs font-semibold text-primary">إضافة عادة</Link></div>}</div><Link href="/habits" className="mt-5 flex items-center justify-between rounded-2xl bg-muted px-3 py-3 text-xs font-semibold">إدارة العادات <ArrowLeft className="h-4 w-4" /></Link></ContentCard>
-        <ContentCard className="lg:col-span-4" title="آخر الملاحظات" icon={NotebookPen} iconClassName="bg-insight-rose text-insight-rose-foreground" description="أفكارك في مكان واحد"><div className="space-y-3">{dashboardNotes.length > 0 ? dashboardNotes.map((note) => <Link href="/notes" key={note.id} className="block rounded-xl bg-insight-rose/40 p-3 transition-colors hover:bg-insight-rose"><div className="flex items-center gap-2"><NotebookPen className="h-4 w-4 text-insight-rose-foreground" aria-hidden="true" /><p className="text-sm font-semibold">{note.title}</p></div><p className="mt-1 line-clamp-2 text-xs leading-5 text-muted-foreground">{note.body}</p></Link>) : <div className="rounded-2xl bg-muted/70 px-4 py-5 text-center"><p className="text-sm font-semibold">مساحة لأفكارك القادمة</p><p className="mt-1 text-xs leading-5 text-muted-foreground">اكتب ملاحظة قصيرة الآن، وستظهر هنا لتبقى قريبة من يومك.</p><Link href="/notes" className="mt-3 inline-flex rounded-full bg-card px-3 py-2 text-xs font-semibold text-primary">التقاط ملاحظة</Link></div>}</div></ContentCard>
+        <ContentCard className="lg:col-span-4" title="آخر الملاحظات" icon={NotebookPen} iconClassName="bg-insight-warm text-insight-warm-foreground" description="أفكارك في مكان واحد"><div className="space-y-3">{dashboardNotes.length > 0 ? dashboardNotes.map((note) => <Link href="/notes" key={note.id} className="block rounded-xl bg-surface p-3 transition-colors hover:bg-accent"><div className="flex items-center gap-2"><NotebookPen className="h-4 w-4 text-insight-warm-foreground" aria-hidden="true" /><p className="text-sm font-semibold">{note.title}</p></div><p className="mt-1 line-clamp-2 text-xs leading-5 text-muted-foreground">{note.body}</p></Link>) : <div className="rounded-2xl bg-muted/70 px-4 py-5 text-center"><p className="text-sm font-semibold">مساحة لأفكارك القادمة</p><p className="mt-1 text-xs leading-5 text-muted-foreground">اكتب ملاحظة قصيرة الآن، وستظهر هنا لتبقى قريبة من يومك.</p><Link href="/notes" className="mt-3 inline-flex rounded-full bg-card px-3 py-2 text-xs font-semibold text-primary">التقاط ملاحظة</Link></div>}</div></ContentCard>
         <ContentCard className="lg:col-span-4" title="الفلوس" icon={WalletCards} iconClassName="bg-warning text-warning-foreground" description="مصروفات الشهر مقارنة بميزانيتك" action={<Link href="/money" className="text-xs font-semibold text-primary">فتح الفلوس</Link>}><div className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-accent text-accent-foreground"><WalletCards className="h-5 w-5" /></span><div><p className="text-xl font-semibold">{monthlyExpenses.toLocaleString('ar-EG')} {budget.currency}</p><p className="mt-1 text-xs text-muted-foreground">{financePercent}% من سقف الشهر</p></div></div><div className="mt-4 h-2 overflow-hidden rounded-full bg-muted"><div className={`h-full rounded-full transition-all ${monthlyExpenses > budget.monthlyLimit ? 'bg-destructive' : 'bg-primary'}`} style={{ width: `${financePercent}%` }} /></div><div className="mt-3 flex items-center justify-between text-xs text-muted-foreground"><span>{expenseDelta > 0 ? 'أعلى من الشهر السابق' : 'أقل أو مساوي للشهر السابق'}</span><span>{Math.abs(expenseDelta).toLocaleString('ar-EG')} {budget.currency}</span></div></ContentCard>
 
         <ContentCard className="lg:col-span-6" title="الصلوات" icon={Sun} iconClassName="bg-warning text-warning-foreground" description={`${completedPrayers} من ${religious.prayerLogs.length} صلوات مكتملة`} action={<Link href="/religious#prayer-tracker" className="text-xs font-semibold text-primary">{prayerPercent}%</Link>}>
