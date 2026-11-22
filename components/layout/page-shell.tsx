@@ -13,7 +13,7 @@ export function PageShell({
   children?: React.ReactNode
 }) {
   return (
-    <main aria-labelledby="page-title" className="mx-auto max-w-7xl p-3 sm:p-4 md:p-6">
+    <main aria-labelledby="page-title" className="mx-auto max-w-7xl p-3 sm:p-4 md:p-6 2xl:max-w-[88rem]">
       <TopNav />
 
       <div id="main-content" tabIndex={-1} className="mt-5 flex flex-wrap items-center justify-between gap-3">

@@ -88,7 +88,7 @@ export function DashboardHome() {
   ].filter((suggestion) => !dismissedSuggestions.includes(suggestion.id))
 
   return (
-    <main aria-labelledby="home-title" className="mx-auto max-w-7xl p-3 sm:p-4 md:p-6">
+    <main aria-labelledby="home-title" className="mx-auto max-w-7xl p-3 sm:p-4 md:p-6 2xl:max-w-[88rem]">
       <TopNav />
       <section id="main-content" tabIndex={-1} className="mt-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-2 rounded-2xl border border-border bg-card p-4 sm:p-5">
         <div>
@@ -117,7 +117,19 @@ export function DashboardHome() {
 
         <ContentCard className="lg:col-span-5" title="مهام النهاردة" description="كل مهام اليوم، المفتوحة أولًا ثم حسب الأولوية" action={<Link href="/tasks" className="text-xs font-semibold text-primary">كل المهام</Link>}>
           <div className="space-y-2">
-            {todayTasks.map((task) => <Button key={task.id} type="button" variant="ghost" onClick={() => toggleTask(task.id)} className="flex h-auto w-full items-center gap-3 whitespace-normal rounded-2xl px-2 py-2 text-right text-foreground transition-colors hover:bg-muted"><span className={`flex h-6 w-6 items-center justify-center rounded-full border-2 ${task.status === 'done' ? 'border-primary bg-primary text-primary-foreground' : 'border-border'}`}>{task.status === 'done' && <Check className="h-3.5 w-3.5" />}</span><span className={`flex-1 text-sm ${task.status === 'done' ? 'text-muted-foreground line-through' : 'font-medium'}`}>{task.title}</span><span className={`h-2 w-2 rounded-full ${task.priority === 'high' ? 'bg-warning-foreground' : task.priority === 'medium' ? 'bg-primary' : 'bg-accent-foreground'}`} /></Button>)}
+            {todayTasks.map((task) => (
+              <Button key={task.id} type="button" variant="ghost" aria-pressed={task.status === 'done'} onClick={() => toggleTask(task.id)}
+                className="flex h-auto w-full items-center gap-3 whitespace-normal rounded-2xl px-2 py-2 text-start text-foreground transition-colors hover:bg-muted">
+                <span aria-hidden="true" className={`flex size-6 shrink-0 items-center justify-center rounded-full border-2 ${task.status === 'done' ? 'border-primary bg-primary text-primary-foreground' : 'border-border'}`}>
+                  {task.status === 'done' && <Check className="h-3.5 w-3.5" />}
+                </span>
+                <span className="flex min-w-0 flex-1 items-center gap-2">
+                  <span className={`min-w-0 break-words text-sm ${task.status === 'done' ? 'text-muted-foreground line-through' : 'font-medium'}`}>{task.title}</span>
+                  <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${task.priority === 'high' ? 'bg-warning-foreground' : task.priority === 'medium' ? 'bg-primary' : 'bg-accent-foreground'}`} />
+                  <span className="sr-only">أولوية {task.priority === 'high' ? 'عالية' : task.priority === 'medium' ? 'متوسطة' : 'منخفضة'}</span>
+                </span>
+              </Button>
+            ))}
             {todayTasks.length === 0 && <div className="rounded-2xl bg-muted/70 px-4 py-5 text-center"><p className="text-sm font-semibold">لا توجد مهام لليوم بعد</p><p className="mt-1 text-xs leading-5 text-muted-foreground">التقط فكرة سريعة أو أضف مهمة واحدة فقط لتبدأ.</p><Link href="/tasks" className="mt-3 inline-flex rounded-full bg-card px-3 py-2 text-xs font-semibold text-primary">إضافة مهمة</Link></div>}
           </div>
           <div className="mt-4 flex items-center justify-between rounded-2xl bg-accent px-3.5 py-3 text-xs"><span className="text-accent-foreground">التركيز التالي</span><span className="font-semibold text-accent-foreground">{tasks.find((task) => task.status !== 'done')?.title ?? 'استمتع بوقتك'}</span></div>
