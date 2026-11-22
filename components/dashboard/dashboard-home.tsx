@@ -99,19 +99,20 @@ export function DashboardHome() {
   return (
     <main aria-labelledby="home-title" className="mx-auto max-w-7xl p-3 sm:p-4 md:p-6 2xl:max-w-[88rem]">
       <TopNav />
-      <section id="main-content" tabIndex={-1} className="mt-5 grid min-w-0 grid-cols-[minmax(0,1fr)_6rem] overflow-hidden rounded-3xl border border-[#304962] bg-[#14293d] text-[#f4f6f5] sm:grid-cols-[minmax(0,1fr)_38%]">
-        <div className="min-w-0 p-4 sm:px-7 sm:py-6 lg:px-8 lg:py-7">
-          {hydratedDate && <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-medium text-[#c0d3e1]">
-            <Sun className="size-4 shrink-0 text-[#ffb86d]" aria-hidden="true" />
-            <time dateTime={hydratedDate}>{formatDate(hydratedDate)}</time>
-            <span aria-hidden="true">·</span><span>{formatHijriDate(hydratedDate)}</span>
-          </p>}
-          <h1 id="home-title" className="mt-1.5 break-words text-3xl font-bold sm:text-4xl">أهلًا، {profile.name}</h1>
-          <Link href="/daily-plan" className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#ffb86d] px-4 text-sm font-bold text-[#162637] transition-colors hover:bg-[#ffc88e]">
-            فتح خطة اليوم <ArrowLeft className="size-4" aria-hidden="true" />
-          </Link>
+      <section id="main-content" tabIndex={-1} className="mt-4 grid min-w-0 items-center gap-x-4 gap-y-2 rounded-3xl sm:flex sm:justify-between border border-border bg-card px-4 py-3 sm:px-5">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <DashboardPet />
+          <div className="min-w-0">
+            <h1 id="home-title" className="break-words text-xl font-semibold sm:text-2xl">أهلًا، {profile.name}</h1>
+            {hydratedDate && <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+              <time dateTime={hydratedDate}>{formatDate(hydratedDate)}</time>
+              <span aria-hidden="true">·</span><span>{formatHijriDate(hydratedDate)}</span>
+            </p>}
+          </div>
         </div>
-        <DashboardPet />
+        <Link href="/daily-plan" className="ms-[76px] inline-flex min-h-10 shrink-0 items-center justify-self-start gap-2 rounded-xl border border-border bg-background sm:ms-0 px-3 text-xs font-semibold text-foreground transition-colors hover:bg-accent sm:text-sm">
+          فتح خطة اليوم <ArrowLeft className="size-4" aria-hidden="true" />
+        </Link>
       </section>
 
       <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">

@@ -1,34 +1,24 @@
 .stage {
   position: relative;
   display: grid;
-  min-width: 0;
+  flex-shrink: 0;
+  width: 64px;
+  height: 64px;
   place-items: center;
-  isolation: isolate;
-  background: radial-gradient(ellipse at center, #2f4b63 0%, #1b3349 56%, #14293d 100%);
-}
-
-.stage::before {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  background-image: radial-gradient(circle, #8fb4d23b 1px, transparent 1.25px);
-  background-size: 13px 13px;
-  mask-image: radial-gradient(ellipse, #000 12%, transparent 76%);
-  content: '';
 }
 
 .button {
   position: relative;
   display: grid;
-  width: min(100% - 8px, 10rem);
-  height: 7.5rem;
+  width: 64px;
+  height: 64px;
   place-items: center;
   border-radius: 1.25rem;
   cursor: pointer;
 }
 
 .button:focus-visible {
-  outline: 2px solid #ffb86d;
+  outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
 
@@ -37,17 +27,17 @@
   width: 80px;
   height: 80px;
   margin-top: -8px;
-  scale: 0.84;
+  scale: 0.66;
   animation: float 5s ease-in-out infinite;
 }
 
 .shadow {
   position: absolute;
-  bottom: 17px;
-  width: 54px;
+  bottom: 4px;
+  width: 40px;
   height: 10px;
   border-radius: 50%;
-  background: #0a17248c;
+  background: color-mix(in srgb, var(--foreground) 16%, transparent);
   filter: blur(2px);
 }
 
@@ -171,12 +161,6 @@
   border-width: 0 1.5px 1.5px;
   border-radius: 0 0 7px 7px;
   background-color: transparent;
-}
-
-@media (min-width: 640px) {
-  .button { height: 9rem; }
-  .robot { scale: 1.32; }
-  .shadow { width: 82px; }
 }
 
 @keyframes float {
