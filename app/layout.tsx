@@ -21,20 +21,11 @@ export const metadata: Metadata = {
   manifest: '/manifest.json',
   icons: {
     icon: [
-      {
-        url: '/icon-light-32x32.png',
-        media: '(prefers-color-scheme: light)',
-      },
-      {
-        url: '/icon-dark-32x32.png',
-        media: '(prefers-color-scheme: dark)',
-      },
-      {
-        url: '/icon.svg',
-        type: 'image/svg+xml',
-      },
+      { url: '/favicon.ico', sizes: '16x16 32x32 48x48' },
+      { url: '/pmd-favicon-16.png', sizes: '16x16', type: 'image/png' },
+      { url: '/pmd-favicon-32.png', sizes: '32x32', type: 'image/png' },
     ],
-    apple: '/apple-icon.png',
+    apple: { url: '/pmd-apple-touch-icon.png', sizes: '180x180', type: 'image/png' },
   },
 }
 
