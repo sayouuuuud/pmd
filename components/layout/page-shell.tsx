@@ -1,14 +1,19 @@
 import type { LucideIcon } from 'lucide-react'
+import { LocalizedText } from '@/components/language/localized-text'
 import { TopNav } from '@/components/layout/top-nav'
 
 export function PageShell({
   title,
   description,
+  englishTitle = title,
+  englishDescription = description,
   icon: Icon,
   children,
 }: {
   title: string
   description: string
+  englishTitle?: string
+  englishDescription?: string
   icon: LucideIcon
   children?: React.ReactNode
 }) {
@@ -18,8 +23,8 @@ export function PageShell({
 
       <div id="main-content" tabIndex={-1} className="mt-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 id="page-title" className="text-2xl font-bold tracking-tight text-balance sm:text-3xl">{title}</h1>
-          <p className="mt-1.5 text-sm text-muted-foreground">{description}</p>
+          <h1 id="page-title" className="text-2xl font-bold tracking-tight text-balance sm:text-3xl"><LocalizedText arabic={title} english={englishTitle} /></h1>
+          <p className="mt-1.5 text-sm text-muted-foreground"><LocalizedText arabic={description} english={englishDescription} /></p>
         </div>
       </div>
 

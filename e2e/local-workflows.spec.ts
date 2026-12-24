@@ -180,3 +180,29 @@ test.describe('navigation feedback', () => {
   await expect(page.getByRole('status').filter({ hasText: 'جاري فتح الصفحة' })).toHaveCount(0)
 })
 })
+
+test('language changes direction and persists across navigation and reloads', async ({ page }) => {
+  await page.goto('/')
+  const document = page.locator('html')
+  await expect(document).toHaveAttribute('lang', 'ar')
+  await expect(document).toHaveAttribute('dir', 'rtl')
+
+  await page.getByRole('button', { name: 'كل الأقسام' }).click()
+  await page.getByRole('combobox', { name: 'اللغة' }).selectOption('en')
+  await expect(document).toHaveAttribute('lang', 'en')
+  await expect(document).toHaveAttribute('dir', 'ltr')
+  await page.getByRole('button', { name: 'Close dialog' }).click()
+  await expect(page.getByRole('heading', { name: "Today's Tasks" })).toBeVisible()
+
+  await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Tasks', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Tasks', level: 1 })).toBeVisible({ timeout: 20_000 })
+  await page.reload()
+  await expect(document).toHaveAttribute('dir', 'ltr')
+  await expect(page.getByRole('heading', { name: 'Tasks', level: 1 })).toBeVisible()
+
+  await page.getByRole('button', { name: 'All sections' }).click()
+  await page.getByRole('combobox', { name: 'Language' }).selectOption('ar')
+  await expect(document).toHaveAttribute('dir', 'rtl')
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'المهام', level: 1 })).toBeVisible()
+})

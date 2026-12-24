@@ -4,6 +4,8 @@ PMD (المساحة الشخصية) is an Arabic, right-to-left web app for plan
 
 [Open the hosted app](https://pmd-jet.vercel.app)
 
+Open **All sections** and use **Language** to switch between Arabic (RTL) and English (LTR). The choice stays in your browser. English currently covers navigation, the home dashboard, and most section headers. Some workspace controls and forms are still in Arabic.
+
 ## Features
 
 - **Daily planning.** Organize tasks and subtasks, add work quickly, and switch between the daily plan, calendar, and task board.

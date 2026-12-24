@@ -9,7 +9,7 @@ export const metadata = {
 
 export default function ReligiousPage() {
   return (
-    <PageShell title="القسم الديني" description="تتبع الصلوات، الورد، والأذكار بهدوء واستمرارية." icon={Moon}>
+    <PageShell title="القسم الديني" englishTitle="Faith" description="تتبع الصلوات، الورد، والأذكار بهدوء واستمرارية." englishDescription="Track prayers, Quran reading, and remembrance." icon={Moon}>
       <ReligiousWorkspaceLazy />
     </PageShell>
   )

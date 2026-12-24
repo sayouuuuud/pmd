@@ -3,10 +3,12 @@
 import { AlertCircle, CheckCircle2, CloudOff, CloudUpload, HardDrive, RefreshCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useCommandCenter } from '@/lib/command-center-store'
+import { useLanguage } from '@/components/language/language-provider'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 
 export function SyncStatus({ hasSession }: { hasSession: boolean }) {
+  const { t } = useLanguage()
   const { syncOperations, retryFailedSyncs } = useCommandCenter()
   const [retrying, setRetrying] = useState(false)
   const [online, setOnline] = useState(true)
@@ -34,14 +36,14 @@ export function SyncStatus({ hasSession }: { hasSession: boolean }) {
   }
 
   if (!hasSession) {
-    return <Badge variant="secondary"><HardDrive data-icon="inline-start" /> حفظ على الجهاز</Badge>
+    return <Badge variant="secondary"><HardDrive data-icon="inline-start" />{t('حفظ على الجهاز', 'Saved on this device')}</Badge>
   }
 
   if (!online) {
     return (
       <Badge variant="warning" role="status" aria-live="polite">
         <CloudOff data-icon="inline-start" />
-        دون اتصال · التغييرات محفوظة محليًا
+        {t('دون اتصال · التغييرات محفوظة محليًا', 'Offline · Changes saved locally')}
       </Badge>
     )
   }
@@ -50,7 +52,7 @@ export function SyncStatus({ hasSession }: { hasSession: boolean }) {
     return (
       <Badge variant="positive" role="status" aria-live="polite">
         <CheckCircle2 data-icon="inline-start" />
-        مفيش تغييرات في انتظار المزامنة
+        {t('مفيش تغييرات في انتظار المزامنة', 'All changes synced')}
       </Badge>
     )
   }
@@ -60,11 +62,11 @@ export function SyncStatus({ hasSession }: { hasSession: boolean }) {
       <div className="flex flex-wrap items-center gap-2" role="alert" aria-live="assertive">
         <Badge variant="destructive">
           <AlertCircle data-icon="inline-start" />
-          {failed.length} تغييرات محفوظة محليًا ولم تتزامن
+          {t(`${failed.length} تغييرات محفوظة محليًا ولم تتزامن`, `Changes saved locally and waiting to sync: ${failed.length}`)}
         </Badge>
         <Button type="button" size="sm" variant="outline" onClick={retry} disabled={retrying}>
           <RefreshCw data-icon="inline-start" className={retrying ? 'animate-spin' : undefined} />
-          {retrying ? 'جارٍ إعادة المحاولة' : 'إعادة المحاولة'}
+          {retrying ? t('جارٍ إعادة المحاولة', 'Retrying') : t('إعادة المحاولة', 'Retry')}
         </Button>
       </div>
     )
@@ -73,7 +75,7 @@ export function SyncStatus({ hasSession }: { hasSession: boolean }) {
   return (
     <Badge variant="warning" role="status" aria-live="polite">
       <CloudUpload data-icon="inline-start" />
-      مزامنة {pending.length} تغييرات
+      {t(`مزامنة ${pending.length} تغييرات`, `Syncing changes: ${pending.length}`)}
     </Badge>
   )
 }

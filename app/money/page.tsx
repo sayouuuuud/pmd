@@ -11,8 +11,8 @@ export const metadata: Metadata = {
 export default function MoneyPage() {
   return (
     <PageShell
-      title="الفلوس"
-      description="سجّل مصاريفك وشوف فلوسك بتروح فين، وحدد ميزانية شهرية"
+      title="الفلوس" englishTitle="Finances"
+      description="سجّل مصاريفك وشوف فلوسك بتروح فين، وحدد ميزانية شهرية" englishDescription="Record expenses, see where your money goes, and set a monthly budget."
       icon={Wallet}
     >
       <MoneyWorkspace />

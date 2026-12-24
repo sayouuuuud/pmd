@@ -5,6 +5,8 @@ import './globals.css'
 import { CommandCenterProvider } from '@/lib/command-center-store'
 import { PwaProvider } from '@/components/pwa/pwa-register'
 import { ThemeProvider, themeBootstrapScript } from '@/components/theme/theme-provider'
+import { LanguageProvider } from '@/components/language/language-provider'
+import { languageBootstrapScript } from '@/lib/language'
 import { AppModeProvider } from '@/components/layout/app-mode-provider'
 
 const cairo = Cairo({
@@ -56,15 +58,16 @@ export default function RootLayout({
     <html lang="ar" dir="rtl" className="bg-background" suppressHydrationWarning>
       <body className={`${cairo.variable} font-sans antialiased`}>
         <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: themeBootstrapScript }} />
-        <ThemeProvider>
-          <PwaProvider>
-          <AppModeProvider>
-            <CommandCenterProvider>
-              {children}
-            </CommandCenterProvider>
-          </AppModeProvider>
-          </PwaProvider>
-        </ThemeProvider>
+        <script dangerouslySetInnerHTML={{ __html: languageBootstrapScript }} />
+        <LanguageProvider>
+          <ThemeProvider>
+            <PwaProvider>
+              <AppModeProvider>
+                <CommandCenterProvider>{children}</CommandCenterProvider>
+              </AppModeProvider>
+            </PwaProvider>
+          </ThemeProvider>
+        </LanguageProvider>
         {process.env.VERCEL === '1' && <Analytics />}
       </body>
     </html>

@@ -4,7 +4,7 @@ import { AccountWorkspace } from '@/components/account/account-workspace'
 
 export default function AccountPage() {
   return (
-    <PageShell title="حسابي وإعداداتي" description="ظبّط مساحتك الشخصية بالطريقة التي تناسب يومك." icon={UserRound}>
+    <PageShell title="حسابي وإعداداتي" englishTitle="Account and Settings" description="ظبّط مساحتك الشخصية بالطريقة التي تناسب يومك." englishDescription="Make your workspace fit the way you work." icon={UserRound}>
       <AccountWorkspace />
     </PageShell>
   )
