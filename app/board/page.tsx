@@ -5,8 +5,8 @@ import { PageShell } from '@/components/layout/page-shell'
 export default function BoardPage() {
   return (
     <PageShell
-      title="السبورة"
-      description="مساحة حرة تحط فيها Sticky Notes وترتب أفكارك بصريًا"
+      title="السبورة" englishTitle="Board"
+      description="مساحة حرة تحط فيها Sticky Notes وترتب أفكارك بصريًا" englishDescription="Arrange sticky notes and ideas on a visual board."
       icon={LayoutPanelLeft}
     >
       <BoardWorkspaceLazy />

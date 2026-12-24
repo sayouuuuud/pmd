@@ -1,5 +1,7 @@
 'use client'
 
+import { useLanguage } from '@/components/language/language-provider'
+
 import { useEffect, useId, useRef, type ReactNode, type RefObject } from 'react'
 import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -27,6 +29,7 @@ export function Dialog({
   placement?: 'center' | 'side'
   triggerRef?: RefObject<HTMLElement | null>
 }) {
+  const { t } = useLanguage()
   const titleId = useId()
   const descriptionId = useId()
   const dialogRef = useRef<HTMLElement>(null)
@@ -132,7 +135,7 @@ export function Dialog({
             </div>
             <button
               type="button"
-              aria-label="إغلاق النافذة"
+              aria-label={t("إغلاق النافذة", "Close dialog")}
               onClick={() => onOpenChange(false)}
               className="flex size-10 shrink-0 items-center justify-center rounded-full border border-border bg-background text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >

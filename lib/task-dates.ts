@@ -1,3 +1,5 @@
+import type { Language } from './language'
+
 export type TaskRecurrence = 'none' | 'daily' | 'weekly' | 'monthly'
 
 export type TaskDateLike = {
@@ -41,10 +43,13 @@ export function isTaskDueToday(task: TaskDateLike, now = new Date()) {
   return Boolean(dueAt && localDateKey(new Date(dueAt)) === localDateKey(now))
 }
 
-export function formatTaskDue(task: TaskDateLike) {
+export function formatTaskDue(task: TaskDateLike, language: Language = 'ar') {
   const dueAt = taskDueAt(task)
-  if (!dueAt) return task.dueLabel || 'بدون موعد'
-  return new Intl.DateTimeFormat('ar-EG', {
+  if (!dueAt) {
+    const emptyLabel = language === 'en' ? 'No due date' : 'بدون موعد'
+    return task.dueLabel && task.dueLabel !== 'بدون موعد' ? task.dueLabel : emptyLabel
+  }
+  return new Intl.DateTimeFormat(language === 'en' ? 'en-GB' : 'ar-EG', {
     weekday: 'short', day: 'numeric', month: 'short',
     hour: 'numeric', minute: '2-digit',
   }).format(new Date(dueAt))
@@ -66,6 +71,9 @@ export function nextRecurringDueAt(dueAt: string, recurrence: TaskRecurrence) {
   return next.toISOString()
 }
 
-export function recurrenceLabel(recurrence: TaskRecurrence | undefined) {
+const englishRecurrenceLabels = { daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly', none: 'No recurrence' }
+
+export function recurrenceLabel(recurrence: TaskRecurrence | undefined, language: Language = 'ar') {
+  if (language === 'en') return englishRecurrenceLabels[recurrence ?? 'none']
   return recurrence === 'daily' ? 'يومية' : recurrence === 'weekly' ? 'أسبوعية' : recurrence === 'monthly' ? 'شهرية' : 'بدون تكرار'
 }

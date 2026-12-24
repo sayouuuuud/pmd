@@ -5,8 +5,8 @@ import { PageShell } from '@/components/layout/page-shell'
 export default function JournalPage() {
   return (
     <PageShell
-      title="اليوميات"
-      description="دوّن يومك ومزاجك، وارجع لأي يوم فات وقتما تحب"
+      title="اليوميات" englishTitle="Journal"
+      description="دوّن يومك ومزاجك، وارجع لأي يوم فات وقتما تحب" englishDescription="Record your day and mood, and revisit past entries."
       icon={BookHeart}
     >
       <JournalWorkspaceLazy />
